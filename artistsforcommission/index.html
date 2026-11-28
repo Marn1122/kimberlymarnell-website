@@ -2,126 +2,369 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Artists for Commission · Custom portraits painted from your photos</title>
-<meta name="description" content="Hire a real artist to paint your pet, your family or your home from your photos. See prices up front, approve the sketch, and receive a signed original.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Artists for Commission · Your photo, painted by hand</title>
+<meta name="description" content="Custom pet, family and home paintings from your photos. See your exact price instantly, approve the sketch, and receive a signed, insured original. Pets and homes from $200, people from $240.">
 <link rel="canonical" href="https://www.artistsforcommission.com/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Artists for Commission · Custom portraits painted from your photos">
-<meta property="og:description" content="Hire a real artist to paint your pet, your family or your home from your photos. See prices up front, approve the sketch, and receive a signed original.">
+<meta property="og:title" content="Artists for Commission · Your photo, painted by hand">
+<meta property="og:description" content="Pick an artist, send your photos, approve the sketch. A one-of-a-kind painting of your pet, your people or your home.">
 <meta property="og:url" content="https://www.artistsforcommission.com/">
 <meta property="og:image" content="https://www.artistsforcommission.com/img/golden-hour.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Custom paintings from your photos","serviceType":"Custom portrait commission","provider":{"@type":"Organization","name":"Artists for Commission","url":"https://www.artistsforcommission.com/","parentOrganization":{"@type":"Organization","name":"Haven Art House"}},"areaServed":"US","offers":[{"@type":"Offer","name":"Pet portrait","price":"200","priceCurrency":"USD","description":"From $200 (8 × 10 in)"},{"@type":"Offer","name":"Person portrait","price":"240","priceCurrency":"USD","description":"From $240 (8 × 10 in)"},{"@type":"Offer","name":"Home or place painting","price":"200","priceCurrency":"USD","description":"From $200 (8 × 10 in)"}]}</script>
+<style>
+/* VOICE: Apple product page for commissions · IDEA: your photo turning into a painting · PICTURE: phone → line → canvas
+   COLOUR: white (black in Dark Mode), coral + sun gold · TYPE: Inter Tight 800, Instrument Serif accents
+   LAYOUT: hero, subjects, live price builder, steps, promises, artists, keep 90%, tips, FAQ */
+:root{--bg:#fbfbfd;--bg2:#f2f2f5;--card:#fff;--ink:#1d1d1f;--mut:#6e6e73;--line:rgba(0,0,0,.1);--hot:#d9381e;--hotbtn:#d9381e;--sun:#9a5c00;--glass:rgba(251,251,253,.75);--dark:#0b0b0d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--bg2:#0d0d0f;--card:#161618;--ink:#f5f5f7;--mut:#a1a1a6;--line:rgba(255,255,255,.13);--hot:#ff6a4a;--hotbtn:#d9381e;--sun:#ffc24a;--glass:rgba(22,22,24,.72);color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Inter Tight",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--hot);text-decoration:none}a:hover{text-decoration:underline}
+img{display:block;max-width:100%}
+h1,h2,h3,p{margin:0}
+h2{font-size:clamp(36px,4.6vw,60px);letter-spacing:-.04em;line-height:1.02;font-weight:800;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(22px,env(safe-area-inset-left))}
+.sec{padding-block:clamp(72px,10vw,110px)}
+.alt{background:var(--bg2)}
+.k{font-size:15px;font-weight:600;color:var(--hot)}
+.lede{color:var(--mut);font-size:clamp(17px,1.7vw,20px)}
+.grad{background:linear-gradient(95deg,var(--ink) 10%,var(--hot) 55%,var(--sun) 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:13px 26px;border-radius:999px;font-size:17px;font-weight:500;border:1px solid var(--line);color:var(--ink)}
+.btn:hover{text-decoration:none;border-color:var(--ink)}
+.btn.hot{background:var(--hotbtn);border-color:var(--hotbtn);color:#fff;font-weight:600}.btn.hot:hover{filter:brightness(1.08)}
+.btn.ink{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px}
+.lift{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.lift:hover{transform:translateY(-6px);text-decoration:none}
+
+nav.top{position:sticky;top:0;z-index:50;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+nav.top .wrap{min-height:52px;display:flex;align-items:center;gap:24px;font-size:13px}
+nav.top .brand{color:var(--ink);font-weight:700;font-size:15px;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
+nav.top .links{display:flex;gap:22px}nav.top .links a{color:var(--mut);white-space:nowrap}nav.top .links a:hover{color:var(--ink);text-decoration:none}
+nav.top .go{background:var(--ink);color:var(--bg);padding:7px 15px;border-radius:999px;font-weight:600;white-space:nowrap}nav.top .go:hover{text-decoration:none;opacity:.85}
+
+.hero{max-width:1180px;margin:0 auto;padding:clamp(56px,8vw,96px) 22px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero h1{font-size:clamp(52px,7.6vw,108px);line-height:.94;letter-spacing:-.05em;font-weight:800;padding-bottom:.06em}
+.hero .lede{margin-top:24px;max-width:520px}
+.cta{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap}
+.vis{position:relative;height:560px}
+.glow{position:absolute;inset:10% 0 0 10%;background:radial-gradient(closest-side,rgba(255,106,74,.32),rgba(255,194,74,.16) 55%,transparent);filter:blur(30px)}
+.phone{position:absolute;left:0;top:70px;width:220px;height:440px;border-radius:38px;background:var(--dark);padding:12px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+.phone div{width:100%;height:100%;border-radius:28px;background:linear-gradient(160deg,#2a2d34,#15161a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#d7d7dc;text-align:center;padding:0 20px}
+.trail-svg{position:absolute;left:190px;top:210px;overflow:visible}
+.canvas{position:absolute;right:0;top:0;width:330px;margin:0}
+.canvas .frame{background:#f4efe8;padding:14px;border-radius:6px;box-shadow:0 50px 90px -30px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.05)}
+.canvas img{width:100%;aspect-ratio:18/24;object-fit:cover}
+.canvas figcaption{margin-top:14px;font-size:12.5px;color:var(--mut);text-align:right}
+
+.subjects{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.subj{text-align:left;color:var(--ink);padding:28px;min-height:260px;display:flex;flex-direction:column;gap:10px}
+.subj svg{color:var(--hot)}.subj b{font-size:26px;letter-spacing:-.02em}.subj span{color:var(--mut);font-size:15px}.subj em{margin-top:auto;font-style:normal;font-weight:600}
+
+.builder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+.lbl{margin:24px 0 10px;font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:15px;min-height:44px;padding:10px 18px;border-radius:999px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.row2{margin-top:8px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
+.step{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.step button{width:40px;height:40px;border-radius:50%;border:0;background:var(--bg2);color:var(--ink);font-size:20px}
+.step output{min-width:36px;text-align:center;font-weight:700;font-size:18px}
+.quote{position:sticky;top:76px;padding:32px;border-radius:28px;background:var(--card);box-shadow:0 30px 80px -40px rgba(0,0,0,.35)}
+.quote .sum{color:var(--mut);font-size:15px}
+.quote .tot{margin-top:8px;font-size:clamp(56px,6vw,72px);font-weight:800;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.lines{margin-top:22px;border-top:1px solid var(--line)}
+.lines div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}.lines span:first-child{color:var(--mut)}.lines span:last-child{font-weight:600;white-space:nowrap}
+.pay{margin-top:18px;padding:16px 18px;border-radius:16px;background:var(--bg2)}.pay b{font-weight:600}.pay p{margin-top:4px;font-size:14px;color:var(--mut)}
+.quote .btn{display:flex;width:100%;margin-top:20px;border-radius:14px}
+.small{font-size:13px;color:var(--mut)}
+
+.steps{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.st{padding:24px 20px;display:flex;flex-direction:column;gap:10px;min-height:210px}
+.st i{width:40px;height:40px;border-radius:50%;background:var(--hotbtn);color:#fff;display:grid;place-items:center;font-weight:700;font-style:normal}
+.st b{font-size:19px;letter-spacing:-.01em;line-height:1.2}.st span{font-size:14.5px;color:var(--mut)}
+
+.dark{background:var(--dark);color:#f5f5f7}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:48px;align-items:center}
+.room{border-radius:28px;overflow:hidden;position:relative}.room img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.room span{position:absolute;left:16px;bottom:16px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:6px 12px;border-radius:999px;font-size:12.5px}
+.promise{margin-top:28px;display:grid;gap:18px}
+.promise div{display:flex;gap:14px}.promise i{flex:none;width:10px;height:10px;margin-top:8px;border-radius:50%;background:#ff6a4a;animation:pulse 1.8s ease-in-out infinite}
+.promise b{font-weight:600}.promise span span{color:#a1a1a6}
+
+.strip{margin-top:40px;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.track{display:flex;gap:18px;width:max-content;animation:marquee 55s linear infinite}.track:hover{animation-play-state:paused}
+.track img{height:clamp(190px,22vw,260px);width:auto;border-radius:16px}
+.artists{margin-top:32px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+.kim{padding:32px;display:flex;flex-direction:column;gap:10px}
+.invite{padding:32px;border-radius:28px;border:1px dashed var(--hot);background:linear-gradient(140deg,rgba(255,106,74,.16),rgba(255,194,74,.14));color:var(--ink);display:flex;flex-direction:column;gap:8px;justify-content:center}
+
+.big90{font-size:clamp(48px,6.4vw,88px);letter-spacing:-.05em;line-height:.95;font-weight:800}
+.fee{padding:32px}.fee label{display:flex;justify-content:space-between;font-weight:600}
+.fee input{width:100%;margin:16px 0 8px;accent-color:var(--hot)}
+.fee .r{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);color:var(--mut)}
+.fee .keep{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px}.fee .keep b{font-size:44px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+
+.tips{margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.tips div{padding:24px;border-radius:22px}.tips b{font-size:20px}.tips p{margin-top:6px;color:var(--mut);font-size:15px}
+.faq{margin-top:20px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line);padding:18px 0}.faq summary{cursor:pointer;font-weight:600;font-size:18px}.faq p{margin-top:10px;color:var(--mut)}
+
+footer{border-top:1px solid var(--line);padding:44px 0 calc(56px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut)}
+.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:26px}
+.fcols div{display:grid;gap:8px;align-content:start}.fcols b{color:var(--ink)}.fcols a{color:var(--mut)}.fcols a:hover{color:var(--ink)}
+
+@keyframes up{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-60px) rotate(-8deg)}to{opacity:1;transform:rotate(-6deg)}}
+@keyframes paintin{0%{opacity:0;transform:translateX(60px) scale(.9) rotate(5deg);filter:grayscale(1) contrast(1.6) brightness(1.25)}55%{opacity:1;filter:grayscale(1) contrast(1.6) brightness(1.25)}100%{opacity:1;transform:rotate(3deg);filter:none}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes bob{50%{transform:translateY(-12px)}}
+@keyframes marquee{to{transform:translateX(-50%)}}
+@keyframes pulse{50%{opacity:.35}}
+.up{animation:up 1s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}
+.phone{animation:slidein 1.2s .4s cubic-bezier(.2,.7,.2,1) both}.canvas{animation:paintin 2.6s .9s cubic-bezier(.2,.7,.2,1) both}
+.trail{stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.4s 1.2s ease forwards}.bob{animation:bob 6s ease-in-out infinite}
+.js .rise{opacity:0;transform:translateY(36px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}.js .rise.in{opacity:1;transform:none}
+
+@media (max-width:860px){
+  nav.top .links{display:none}
+  .hero,.builder,.artists{grid-template-columns:1fr}
+  .vis{height:440px;max-width:460px;width:100%;margin:0 auto}
+  .phone{width:170px;height:340px;top:60px;border-radius:30px}.phone div{border-radius:22px}
+  .trail-svg{left:130px;top:160px;transform:scale(.7);transform-origin:left top}
+  .canvas{width:250px}
+  .quote{position:static}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .rise{opacity:1;transform:none}.trail{stroke-dashoffset:0}}
+</style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-<header class="gnav" id="top"><div class="gin">
-<a class="brand" href="index.html" style="opacity:1">Artists <span>for</span> Commission</a>
-<nav class="links" aria-label="Main"><a href="index.html" aria-current="page">Home</a><a href="artists.html">Find an artist</a><a href="index.html#how">How it works</a><a href="for-artists.html">For artists</a><a class="pill" href="join.html">Join as an artist</a></nav>
-<button class="menu" type="button" aria-expanded="false" aria-label="Open menu">Menu</button>
-</div></header>
 
-<main>
-<section class="hero">
+<nav class="top" aria-label="Main">
   <div class="wrap">
-    <p class="eyebrow rv">Custom art, from your photos</p>
-    <h1 class="display rv">Art made <span class="serif">for you.</span></h1>
-    <p class="lead rv">Pick an artist you love. Send your photos. Get a one-of-a-kind painting of your pet, your people or your home.</p>
-    <div class="actions rv"><a class="btn" href="artists.html">Find an artist</a><a class="btn ghost" href="#how">How it works</a></div>
-  </div>
-  <div class="mosaic rv" aria-label="Paintings by artists on Artists for Commission">
-    <figure><img src="img/take-me-back.jpg" alt="Take Me Back, watercolor by Kimberly Marnell" width="956" height="1400"></figure>
-    <figure><img src="img/queen-of-the-night.jpg" alt="Queen of the Night by Kimberly Marnell" width="1050" height="1400"></figure>
-    <figure><img src="img/golden-hour.jpg" alt="Golden Hour, oil on canvas by Kimberly Marnell" width="1006" height="1400"></figure>
-    <figure><img src="img/comfy.jpg" alt="Comfy, charcoal by Kimberly Marnell" width="1059" height="1400"></figure>
-    <figure><img src="img/going-home.jpg" alt="Going Home, acrylic by Kimberly Marnell" width="1131" height="1400"></figure>
-  </div>
-</section>
-
-<section id="styles">
-  <div class="wrap">
-    <div class="center"><h2 class="headline rv">What would you like <span class="serif">painted?</span></h2>
-    <p class="lead rv" style="margin-top:14px">Every piece is painted by hand, by a real artist, from the photos you send.</p></div>
-    <div class="tiles t3" style="margin-top:56px">
-      <a class="tile rv" href="artists.html#pets"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="13" cy="20" rx="4" ry="5"/><ellipse cx="35" cy="20" rx="4" ry="5"/><ellipse cx="19" cy="11" rx="3.6" ry="4.6"/><ellipse cx="29" cy="11" rx="3.6" ry="4.6"/><path d="M24 25c-6 0-11 7-11 12 0 4 4 5 6 4s3-2 5-2 3 1 5 2 6 0 6-4c0-5-5-12-11-12z"/></svg><h3>Pet portraits</h3><p class="muted">Dogs, cats, horses, and the ones you miss.</p><p class="price">From <b>$200</b></p></a>
-      <a class="tile rv" href="artists.html#people"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="15" r="6"/><circle cx="33" cy="17" r="5"/><path d="M5 40c1-8 6-13 12-13s11 5 12 13"/><path d="M29 28c2-1 3-1 4-1 5 0 9 4 10 11"/></svg><h3>Family &amp; people</h3><p class="muted">One person, a couple, or everyone together.</p><p class="price">From <b>$240</b></p></a>
-      <a class="tile rv" href="artists.html#homes"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22 24 8l18 14"/><path d="M11 19v21h26V19"/><path d="M20 40V28h8v12"/></svg><h3>Homes &amp; places</h3><p class="muted">A first home, a family house, a favorite view.</p><p class="price">From <b>$200</b></p></a>
+    <a class="brand" href="index.html">Artists for Commission</a>
+    <div class="links">
+      <a href="#what">Pets</a><a href="#what">People</a><a href="#what">Homes</a>
+      <a href="#price">Prices</a><a href="#how">How it works</a><a href="artists.html">Artists</a><a href="for-artists.html">For artists</a>
     </div>
+    <a class="go" href="#price">Start</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div>
+    <p class="k up" style="font-size:18px;margin-bottom:14px">Custom art from your photos</p>
+    <h1 class="up d1 grad">Your photo.<br>Painted by hand.</h1>
+    <p class="lede up d2">Pick an artist you love, send a few photos and approve the sketch. A one-of-a-kind painting of your pet, your people or your home arrives signed and insured.</p>
+    <div class="cta up d3">
+      <a class="btn hot" href="#price">Start your commission</a>
+      <a class="btn" href="#how">See how it works ›</a>
+    </div>
+    <p class="small up d3" style="margin-top:26px;font-size:14px">Pets &amp; homes from $200 · People from $240 · Free insured US shipping</p>
+  </div>
+  <div class="vis" role="img" aria-label="A phone photo turns into a hand-painted original">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="phone" aria-hidden="true"><div>
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span style="font-size:15px;font-weight:600">Your photo</span>
+      <span style="font-size:12px;color:#9a9aa2">A pet, a person, a family, a home</span>
+    </div></div>
+    <svg class="trail-svg" width="200" height="120" viewBox="0 0 200 120" aria-hidden="true"><path class="trail" d="M5 90 C 60 10, 130 10, 190 60" fill="none" stroke="var(--hot)" stroke-width="3" stroke-linecap="round"/><path class="trail" d="M178 44 L192 62 L170 66" fill="none" stroke="var(--hot)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <figure class="canvas">
+      <div class="frame bob"><img src="img/golden-hour.jpg" alt="Golden Hour, an oil painting by Kimberly Marnell" fetchpriority="high"></div>
+      <figcaption>Painted by hand · Kimberly Marnell's style</figcaption>
+    </figure>
+  </div>
+</header>
+
+<section class="sec wrap" id="what" style="padding-top:60px">
+  <h2 class="rise">What would you like painted?</h2>
+  <div class="subjects">
+    <button type="button" class="card subj lift rise" data-subj="0"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13c0-3 3-5 7-5s7 2 7 5-3 7-7 7-7-4-7-7zM7 8l-2-4M17 8l2-4M10 13h.01M14 13h.01M11 16h2"/></svg><b>Pet portraits</b><span>Dogs, cats, horses, and the ones you miss.</span><em>From $200 ›</em></button>
+    <button type="button" class="card subj lift rise" data-subj="1"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.8-3 3-5 6-5s5.2 2 6 5M14 15c2.5 0 5 1.6 6 5"/></svg><b>Family &amp; people</b><span>One person, a couple, or everyone together.</span><em>From $240 ›</em></button>
+    <button type="button" class="card subj lift rise" data-subj="3"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg><b>Homes &amp; places</b><span>A first home, a family house, a favorite view.</span><em>From $200 ›</em></button>
   </div>
 </section>
 
-<section class="alt" id="how">
-  <div class="wrap">
-    <div class="center"><h2 class="headline rv">Simple from <span class="serif">first photo</span> to front door.</h2></div>
-    <ol class="steps">
-      <li class="rv"><h3>Choose your artist</h3><p>Browse portfolios and styles. Every price is shown before you order.</p></li>
-      <li class="rv"><h3>Send photos, approve the sketch</h3><p>Your artist sends a sketch for your OK before any paint touches canvas.</p></li>
-      <li class="rv"><h3>Receive your original</h3><p>Signed, with a certificate of authenticity, and shipped fully insured.</p></li>
-    </ol>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="tiles t2">
-      <div class="tile rv" style="padding:0;min-height:520px">
-        <img src="img/golden-hour.jpg" alt="Golden Hour by Kimberly Marnell" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%">
+<section class="sec alt" id="price">
+  <div class="wrap builder">
+    <div>
+      <p class="k">Build your painting</p>
+      <h2 style="margin-top:8px">See your exact price.<br><span style="color:var(--mut)">Before you commit.</span></h2>
+      <p class="lede" style="margin-top:18px;font-size:17px">Kimberly's prices: people $3.00 per square inch of canvas; pets, homes and everything else $2.50. Each artist sets their own prices.</p>
+      <p class="lbl" id="l-subj">Subject</p>
+      <div class="chips" role="group" aria-labelledby="l-subj" id="subj-chips"></div>
+      <p class="lbl" id="l-size">Canvas size (inches)</p>
+      <div class="chips" role="group" aria-labelledby="l-size" id="size-chips"></div>
+      <div class="row2">
+        <div><p class="lbl" id="l-fig">People or animals</p>
+          <div class="step" role="group" aria-labelledby="l-fig"><button type="button" id="fig-less" aria-label="One fewer">−</button><output id="fig" aria-live="polite">1</output><button type="button" id="fig-more" aria-label="One more">+</button></div></div>
+        <div><p class="lbl">Timeline</p><button type="button" class="chip" id="rush" aria-pressed="false">Standard</button></div>
       </div>
-      <div class="tile rv" style="justify-content:center;padding:clamp(30px,5vw,56px)">
-        <span class="badge">★ Founding artist</span>
-        <h2 class="title">Kimberly Marnell</h2>
-        <p class="muted">Painter and photographer in Irvine, California. Expressive portraits in oil and acrylic, wrapped in flowers, sky and warm light. Founder of Artists for Commission.</p>
-        <p class="price" style="margin-top:8px">Pets &amp; homes from <b>$200</b> · People from <b>$240</b></p>
-        <div class="actions" style="margin-top:14px"><a class="btn" href="commission.html">Commission Kimberly</a><a class="btn ghost" href="artist-kimberly-marnell.html">See her work</a></div>
+    </div>
+    <div class="quote" aria-live="polite">
+      <p class="sum" id="q-sum"></p>
+      <p class="tot" id="q-tot"></p>
+      <div class="lines" id="q-lines"></div>
+      <div class="pay"><b id="q-pay"></b><p id="q-note"></p></div>
+      <a class="btn hot" id="q-go" href="commission.html">Commission this painting</a>
+      <p class="small" style="margin-top:14px;text-align:center">Free insured shipping in the US up to 24 × 36 in · Signed, with a certificate of authenticity</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how" style="max-width:1180px;margin:0 auto;padding-inline:22px">
+  <h2 class="rise" style="text-align:center;font-size:clamp(36px,4.8vw,64px)">From first photo <span class="grad">to front door.</span></h2>
+  <p class="lede rise" style="margin:16px auto 0;max-width:560px;text-align:center">You see it at every stage, and you pay the balance only after you approve the finished piece.</p>
+  <div class="steps">
+    <div class="card st lift rise"><i>1</i><b>Order &amp; deposit</b><span>Choose size and details, then reserve your spot.</span></div>
+    <div class="card st lift rise"><i>2</i><b>Send photos</b><span>Email your reference photos with your order number.</span></div>
+    <div class="card st lift rise"><i>3</i><b>Approve the sketch</b><span>Your artist sends the composition for your OK.</span></div>
+    <div class="card st lift rise"><i>4</i><b>Painting</b><span>Your piece is painted by hand, with progress shared.</span></div>
+    <div class="card st lift rise"><i>5</i><b>Final approval</b><span>See the finished work, then pay the balance.</span></div>
+    <div class="card st lift rise"><i>6</i><b>Shipped to you</b><span>Signed, with a certificate, fully insured.</span></div>
+  </div>
+</section>
+
+<section class="sec dark">
+  <div class="wrap two">
+    <div class="room rise"><img src="img/golden-hour-room.jpg" alt="Golden Hour shown on a wall in a furnished room (digital mockup)" loading="lazy"><span>Room view · digital mockup at true size</span></div>
+    <div>
+      <p class="k" style="color:#ffc24a">Peace of mind, built in</p>
+      <h2 style="margin-top:8px">See it before<br>it's painted.</h2>
+      <div class="promise">
+        <div><i></i><span><b>You approve the sketch first.</b> <span>Your artist sends the composition for your OK before any paint touches canvas.</span></span></div>
+        <div><i></i><span><b>You see the finished piece.</b> <span>Photos of the painting come to you before the final payment.</span></span></div>
+        <div><i></i><span><b>Clear prices, no surprises.</b> <span>Your exact total is shown before you order.</span></span></div>
+        <div><i></i><span><b>Signed and insured.</b> <span>Every original arrives signed, with a certificate of authenticity, fully insured.</span></span></div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="alt">
+<section class="sec" id="artists" style="padding-bottom:80px">
   <div class="wrap">
-    <div class="center"><h2 class="headline rv">Peace of mind, <span class="serif">built in.</span></h2></div>
-    <div class="tiles t3" style="margin-top:50px">
-      <div class="tile rv"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 24s8-14 21-14 21 14 21 14-8 14-21 14S3 24 3 24z"/><circle cx="24" cy="24" r="6"/></svg><h3>See it before it's painted</h3><p class="muted">You approve the sketch first, and see the finished piece before the final payment.</p></div>
-      <div class="tile rv"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="38" height="26" rx="4"/><path d="M5 19h38M12 30h8"/></svg><h3>Clear prices</h3><p class="muted">Every artist shows starting prices. You see your exact total before you order.</p></div>
-      <div class="tile rv"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15 24 6l18 9v18l-18 9-18-9z"/><path d="m6 15 18 9 18-9M24 24v18"/></svg><h3>Signed and insured</h3><p class="muted">Originals arrive signed, with a certificate of authenticity, fully insured.</p></div>
+    <h2 class="rise">Choose your artist.</h2>
+    <p class="lede rise" style="margin-top:14px;max-width:560px">Every artist shows their portfolio, style and starting prices, so you know exactly who will paint your piece.</p>
+  </div>
+  <div class="strip" aria-label="Paintings by Kimberly Marnell"><div class="track" id="track"></div></div>
+  <div class="wrap artists">
+    <div class="card kim rise">
+      <p class="k" style="color:var(--sun)">Founding artist</p>
+      <p style="font-size:34px;font-weight:800;letter-spacing:-.03em">Kimberly Marnell</p>
+      <p style="color:var(--mut)">Painter and photographer in Irvine, California. Expressive portraits in oil and acrylic, wrapped in flowers, sky and warm light.</p>
+      <p style="margin-top:6px;font-weight:600">Pets &amp; homes from $200 · People from $240</p>
+      <div class="cta" style="margin-top:10px"><a class="btn ink" href="commission.html">Commission Kimberly</a><a class="btn" href="artist-kimberly-marnell.html">See her work ›</a></div>
+    </div>
+    <a class="invite lift rise" href="join.html">
+      <p class="k">Now inviting</p>
+      <p style="font-size:26px;font-weight:800;letter-spacing:-.02em">Founding artist spots</p>
+      <p style="color:var(--mut)">Paint portraits, pets or homes? Apply to be one of the first artists here ›</p>
+    </a>
+  </div>
+</section>
+
+<section class="sec alt" id="join">
+  <div class="wrap two">
+    <div>
+      <p class="k">For artists</p>
+      <h2 class="big90" style="margin-top:8px">Keep <span class="grad">90%.</span></h2>
+      <p class="lede" style="margin-top:18px;max-width:460px">Show your work, set your own prices, keep your style. No sign-up, monthly or listing fees. We take 10% only when you're paid, with card processing included.</p>
+      <div class="cta"><a class="btn hot" href="join.html">Apply to join</a><a class="btn" href="for-artists.html">Artist questions ›</a></div>
+    </div>
+    <div class="card fee rise">
+      <label for="fee-in"><span>If a client pays</span><span id="fee-p">$800</span></label>
+      <input id="fee-in" type="range" min="200" max="3000" step="50" value="800">
+      <div class="r"><span>Platform fee (10%)</span><span id="fee-c">−$80</span></div>
+      <div class="r"><span>Card processing</span><span>Included</span></div>
+      <div class="keep"><span style="font-weight:600">You receive</span><b id="fee-k">$720</b></div>
     </div>
   </div>
 </section>
 
-<section>
-  <div class="wrap center">
-    <p class="eyebrow rv">For artists</p>
-    <h2 class="display rv">Get hired for what <span class="serif">you love</span> to paint.</h2>
-    <p class="lead rv" style="margin-top:18px">Show your work, set your own prices, and keep <b style="color:var(--fg)" data-keep>90%</b> of every commission. Applying takes about five minutes.</p>
-    <div class="actions rv" style="margin-top:28px"><a class="btn" href="join.html">Apply to join</a><a class="btn ghost" href="for-artists.html">Learn more</a></div>
+<section class="sec wrap">
+  <h2 class="rise" style="font-size:clamp(32px,4vw,52px)">Good photos make great paintings.</h2>
+  <div class="tips">
+    <div class="card rise"><b>Daylight</b><p>Natural light, no flash.</p></div>
+    <div class="card rise"><b>Eye level</b><p>Camera at the height of the subject.</p></div>
+    <div class="card rise"><b>Sharp eyes</b><p>Eyes in focus, 1500 px or larger.</p></div>
+    <div class="card rise"><b>One each</b><p>One clear photo per person or pet is fine.</p></div>
+  </div>
+  <p style="margin-top:18px"><a href="commission-a-painting-from-photos.html">The full photo guide ›</a></p>
+  <h2 class="rise" style="margin-top:80px;font-size:clamp(32px,4vw,52px)">Questions.</h2>
+  <div class="faq">
+    <details><summary>How long does a commission take?</summary><p>Your artist confirms a date when you order. Need it sooner? Rush moves you to the front for 25% more.</p></details>
+    <details><summary>How do I pay?</summary><p>Commissions under $500 are paid in full when you order. For $500 and up, pay a 50% deposit to reserve your spot and the balance after you approve the finished painting.</p></details>
+    <details><summary>What if I want changes?</summary><p>That's what the sketch is for. You approve the composition before painting starts, and you see the finished piece before the final payment.</p></details>
+    <details><summary>How does a large painting ship?</summary><p>Free insured US shipping up to 24 × 36 in. For 30 × 40 and larger, choose ready to hang in a wooden crate (+$175) or rolled in a tube for free.</p></details>
   </div>
 </section>
 
-<section class="tight alt">
-  <div class="wrap">
-    <div class="tile rv" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:clamp(28px,4vw,44px)">
-      <div style="max-width:60ch"><p class="eyebrow">Our fine art partner</p><h3>Kimberly Marnell Fine Art</h3><p class="muted" style="margin-top:8px">Looking for a finished original instead? Visit kimberlymarnell.com for original figurative and botanical paintings, fine art prints, a 3D exhibition and interior designer trade.</p></div>
-      <a class="btn dark" href="https://www.kimberlymarnell.com/">Visit kimberlymarnell.com ↗</a>
-    </div>
+<footer>
+  <div class="wrap fcols">
+    <div><b>Commission art</b><a href="commission.html">Pet portraits</a><a href="commission.html">Family &amp; people portraits</a><a href="commission.html">Home paintings</a><a href="artists.html">Find an artist</a></div>
+    <div><b>For artists</b><a href="for-artists.html">Why join</a><a href="for-artists.html">Fees</a><a href="join.html">Apply to join</a><a href="blog.html">Artist blog</a></div>
+    <div><b>Help</b><a href="#how">How it works</a><a href="commission-a-painting-from-photos.html">What photos to send</a><a href="https://www.kimberlymarnell.com/returns.html">Returns &amp; refunds</a><a href="mailto:hello@artistsforcommission.com">hello@artistsforcommission.com</a></div>
+    <div><b>Our fine art partner</b><a href="https://www.kimberlymarnell.com/">Kimberly Marnell Fine Art ↗</a><a href="https://www.kimberlymarnell.com/designers.html">Interior designer trade ↗</a><span>A Haven Art House studio</span><span>Irvine, California · © 2026</span></div>
   </div>
-</section>
-</main>
-<footer class="foot"><div class="wrap">
-<div class="cols">
-<div><h4>Commission art</h4><a href="artists.html">Find an artist</a><a href="index.html#styles">Pet portraits</a><a href="index.html#styles">Family &amp; people portraits</a><a href="index.html#styles">Home paintings</a></div>
-<div><h4>For artists</h4><a href="for-artists.html">Why join</a><a href="for-artists.html#fees">Fees</a><a href="join.html">Apply to join</a><a href="for-artists.html#faq">Artist questions</a><a href="blog.html">Artist blog</a></div>
-<div><h4>Help</h4><a href="index.html#how">How it works</a><a href="commission-a-painting-from-photos.html">What photos to send</a><a href="https://www.kimberlymarnell.com/returns.html">Returns &amp; refunds</a><a href="mailto:kimberlysartandphotography@gmail.com">Contact us</a></div>
-<div><h4>Our fine art partner</h4><a href="https://www.kimberlymarnell.com/">Kimberly Marnell Fine Art ↗</a><a href="https://www.kimberlymarnell.com/collect.html">Original paintings ↗</a><a href="https://www.kimberlymarnell.com/designers.html">Interior designer trade ↗</a></div>
-</div>
-<div class="partner"><span>© 2026 Artists for Commission · A Haven Art House studio · Irvine, California</span><span>Kimberly Marnell Fine Art is our partner.</span></div>
-</div></footer>
-<script src="artists.js"></script>
-<script src="site.js"></script>
+</footer>
+
+<script>
+{
+const SUBJ=[{name:'Pet',rate:2.5,figs:1,q:'pet'},{name:'Person',rate:3,figs:1,q:'person'},{name:'Couple or family',rate:3,figs:2,q:'group'},{name:'Home or place',rate:2.5,figs:0,q:'other'}];
+const SIZES=[[8,10],[11,14],[16,20],[18,24],[24,36],[30,40]];
+const S={subj:0,size:2,figs:1,rush:false};
+const $=id=>document.getElementById(id);
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+function chips(el,items,cur,onpick){el.innerHTML='';items.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',String(i===cur));b.addEventListener('click',()=>onpick(i));el.appendChild(b);});}
+function render(){
+  chips($('subj-chips'),SUBJ.map(s=>s.name),S.subj,i=>{S.subj=i;S.figs=SUBJ[i].figs;render();});
+  chips($('size-chips'),SIZES.map(([a,b])=>a+' × '+b),S.size,i=>{S.size=i;render();});
+  $('fig').textContent=S.figs;
+  const r=$('rush');r.setAttribute('aria-pressed',String(S.rush));r.textContent=S.rush?'Rush · +25%':'Standard';
+  const s=SUBJ[S.subj],[w,h]=SIZES[S.size],base=w*h*s.rate,extra=Math.max(0,S.figs-1),fa=base*.25*extra,sub=base+fa,ra=S.rush?sub*.25:0,crate=w>=30?175:0,tot=sub+ra+crate;
+  $('q-sum').textContent=s.name+' · '+w+' × '+h+' in · '+S.figs+(S.figs===1?' figure':' figures')+(S.rush?' · rush':'');
+  $('q-tot').textContent=money(tot);
+  const L=[[w+' × '+h+' in · '+(w*h)+' sq in × $'+s.rate.toFixed(2),money(base)]];
+  if(extra)L.push([extra+' extra '+(extra===1?'figure':'figures')+' · +25% each',money(fa)]);
+  if(S.rush)L.push(['Rush · +25%',money(ra)]);
+  L.push([crate?'Ready to hang, in a wooden crate':'Insured US shipping',crate?money(crate):'Free']);
+  $('q-lines').innerHTML='';L.forEach(([k,v])=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');a.textContent=k;b.textContent=v;d.append(a,b);$('q-lines').appendChild(d);});
+  $('q-pay').textContent=tot<500?'Paid in full when you order':'50% deposit today · '+money(tot/2);
+  $('q-note').textContent=tot<500?'Commissions under $500 are paid in full.':'The balance of '+money(tot/2)+' is due only after you approve the finished painting.';
+  $('q-go').href='commission.html?subject='+s.q+'&size='+w+'x'+h+'&figures='+S.figs+(S.rush?'&rush=1':'');
+}
+$('fig-less').addEventListener('click',()=>{S.figs=Math.max(0,S.figs-1);render();});
+$('fig-more').addEventListener('click',()=>{S.figs=Math.min(8,S.figs+1);render();});
+$('rush').addEventListener('click',()=>{S.rush=!S.rush;render();});
+document.querySelectorAll('[data-subj]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.subj;S.subj=i;S.figs=SUBJ[i].figs;render();$('price').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));
+render();
+
+/* artist strip */
+const ART=[['golden-hour','Golden Hour'],['queen-of-the-night','Queen of the Night'],['flourish','Flourish'],['take-me-back','Take Me Back'],['comfy','Comfy'],['going-home','Going Home'],['new-beginnings','New Beginnings'],['communion-with-the-earth','Communion with the Earth'],['impossible-traffic','Impossible Traffic'],['the-comfort-of-frosting','The Comfort of Frosting']];
+const tr=$('track');[0,1].forEach(n=>ART.forEach(([f,t])=>{const im=document.createElement('img');im.src='img/'+f+'.jpg';im.alt=n?'':t+', by Kimberly Marnell';im.loading='lazy';tr.appendChild(im);}));
+
+/* keep 90% slider */
+const fi=$('fee-in');function fee(){const v=+fi.value;$('fee-p').textContent=money(v);$('fee-c').textContent='−'+money(v*.1);$('fee-k').textContent=money(v*.9);}fi.addEventListener('input',fee);fee();
+
+/* scroll reveal */
+const rs=[...document.querySelectorAll('.rise')];
+function reveal(){const lim=innerHeight*.94;for(let i=rs.length-1;i>=0;i--){const b=rs[i].getBoundingClientRect();if(b.height&&b.top<lim){rs[i].classList.add('in');rs.splice(i,1);}}}
+addEventListener('scroll',reveal,{passive:true});addEventListener('resize',reveal);addEventListener('load',reveal);reveal();setTimeout(reveal,600);
+}
+</script>
 </body>
 </html>

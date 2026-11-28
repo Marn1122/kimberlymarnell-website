@@ -586,5 +586,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
 var id={pet:'s-pet',person:'s-person',family:'s-group',home:'s-other'}[m[1]],el=document.getElementById(id);
 if(el){el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('input',{bubbles:true}));}})();
 </script>
-<footer style="padding:24px;text-align:center"><p style="font-size:14px"><a href="https://www.kimberlymarnell.com/returns.html">Returns &amp; Refunds</a> · <a href="commission-a-painting-from-photos.html">Photo guide</a></p><p style="font-size:14px">Fine art partner: <a href="https://www.kimberlymarnell.com/">Kimberly Marnell Fine Art ↗</a> · original paintings, prints and designer trade</p></footer></body>
+<footer style="padding:24px;text-align:center"><p style="font-size:14px"><a href="https://www.kimberlymarnell.com/returns.html">Returns &amp; Refunds</a> · <a href="commission-a-painting-from-photos.html">Photo guide</a></p><p style="font-size:14px">Fine art partner: <a href="https://www.kimberlymarnell.com/">Kimberly Marnell Fine Art ↗</a> · original paintings, prints and designer trade</p></footer><script>
+/* Pre-fill from the home page price builder: ?subject=pet|person|group|other&size=WxH&figures=N&rush=1 */
+addEventListener('load',function(){try{
+  var q=new URLSearchParams(location.search); if(!q.has('subject')&&!q.has('size'))return;
+  function pick(id){var el=document.getElementById(id); if(el&&!el.checked){el.checked=true; el.dispatchEvent(new Event('change',{bubbles:true}));}}
+  var sm={pet:'s-pet',person:'s-person',group:'s-group',other:'s-other'}; if(sm[q.get('subject')])pick(sm[q.get('subject')]);
+  var z=(q.get('size')||'').replace(/[^0-9x]/g,''); if(z)pick('z-'+z);
+  if(q.get('rush')==='1')pick('t-rush');
+  var want=parseInt(q.get('figures'),10), c=document.getElementById('count');
+  if(!isNaN(want)&&c){for(var i=0;i<10&&+c.textContent!==want;i++){document.getElementById(+c.textContent<want?'cnt-plus':'cnt-minus').click();}}
+}catch(e){}});
+</script>
+</body>
 </html>
