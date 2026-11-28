@@ -69,6 +69,22 @@ nav.top .go{background:var(--ink);color:var(--bg);padding:7px 15px;border-radius
 .canvas img{width:100%;aspect-ratio:18/24;object-fit:cover}
 .canvas figcaption{margin-top:14px;font-size:12.5px;color:var(--mut);text-align:right}
 
+/* real pet commissions: photo → painting */
+.pets{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+.pet{margin:0;padding:14px 14px 20px;overflow:hidden}
+.pet .stage{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:var(--bg2)}
+.pet .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .6s ease}
+.pet .stage .ph{opacity:0}
+.pet.show-photo .stage .ph{opacity:1}.pet.show-photo .stage .pt{opacity:0}
+.pet .swap{position:absolute;left:12px;bottom:12px;display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pet .swap button{border:0;min-height:36px;padding:6px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;background:transparent;color:var(--ink);cursor:pointer}
+.pet .swap button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pet figcaption{margin-top:14px;padding-inline:6px;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.pet figcaption span{color:var(--mut)}
+.pets-cta{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.pets-cta p{color:var(--mut);font-size:15px}
+@media (prefers-reduced-motion:reduce){.pet .stage img{transition:none}}
+
 .subjects{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
 .subj{text-align:left;color:var(--ink);padding:28px;min-height:260px;display:flex;flex-direction:column;gap:10px}
 .subj svg{color:var(--hot)}.subj b{font-size:26px;letter-spacing:-.02em}.subj span{color:var(--mut);font-size:15px}.subj em{margin-top:auto;font-style:normal;font-weight:600}
@@ -198,6 +214,27 @@ footer{border-top:1px solid var(--line);padding:44px 0 calc(56px + env(safe-area
     <button type="button" class="card subj lift rise" data-subj="3"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg><b>Homes &amp; places</b><span>A first home, a family house, a favorite view.</span><em>From $200 ›</em></button>
   </div>
 </section>
+
+<section class="sec wrap" id="pets-real" style="padding-top:0">
+  <p class="k rise">Real commissions</p>
+  <h2 class="rise">From their photo to your wall.</h2>
+  <p class="lede rise" style="margin-top:14px;max-width:620px">Tap <b>Their photo</b> to see what the owner sent, then <b>The painting</b> to see what Kimberly painted by hand.</p>
+  <div class="pets">
+    <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-bulldog-photo.jpg" alt="The owner's photo of a black and white bulldog" loading="lazy" decoding="async"><img class="pt" src="img/pet-bulldog-painting.jpg" alt="Hand-painted acrylic portrait of a black and white bulldog" loading="lazy" decoding="async">
+      <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Their photo</button><button type="button" data-v="painting" aria-pressed="true">The painting</button></div></div>
+      <figcaption><b>Pet portrait</b><span>Acrylic on canvas</span></figcaption></figure>
+    <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-newman-photo.jpg" alt="The owner's photo of Newman, a tan dog in a blue collar" loading="lazy" decoding="async"><img class="pt" src="img/pet-newman-painting.jpg" alt="Hand-painted acrylic portrait of Newman, a tan dog in a blue collar" loading="lazy" decoding="async">
+      <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Their photo</button><button type="button" data-v="painting" aria-pressed="true">The painting</button></div></div>
+      <figcaption><b>Newman</b><span>Acrylic on canvas</span></figcaption></figure>
+    <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-dachshund-photo.jpg" alt="The owner's photo of a black and tan long-haired dachshund" loading="lazy" decoding="async"><img class="pt" src="img/pet-dachshund-painting.jpg" alt="Hand-painted acrylic portrait of a black and tan long-haired dachshund" loading="lazy" decoding="async">
+      <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Their photo</button><button type="button" data-v="painting" aria-pressed="true">The painting</button></div></div>
+      <figcaption><b>Pet portrait</b><span>Acrylic on canvas</span></figcaption></figure>
+  </div>
+  <div class="pets-cta rise"><a class="btn hot" href="commission.html?subject=pet">Commission a pet portrait</a><p>Pet portraits from $200 at 8 × 10.</p></div>
+</section>
+<script>
+document.querySelectorAll('.pet .swap button').forEach(function(b){b.addEventListener('click',function(){var f=b.closest('.pet'),photo=b.dataset.v==='photo';f.classList.toggle('show-photo',photo);f.querySelectorAll('.swap button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});});
+</script>
 
 <section class="sec alt" id="price">
   <div class="wrap builder">

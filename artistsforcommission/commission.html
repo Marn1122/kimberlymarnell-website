@@ -219,6 +219,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
             <div class="opt"><input type="radio" name="subject" id="s-group" value="Couple or family"><label for="s-group"><b>Couple or family</b><span>People and pets together</span></label></div>
             <div class="opt"><input type="radio" name="subject" id="s-other" value="Something else"><label for="s-other"><b>Something else</b><span>A place, a home, an idea</span></label></div>
           </div>
+          <div id="pet-examples" hidden style="margin-top:16px">
+            <p class="sub" style="margin:0 0 10px">Recent pet portraits by Kimberly · acrylic on canvas</p>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><img src="img/pet-bulldog-painting.jpg" alt="Hand-painted portrait of a black and white bulldog" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px"><img src="img/pet-newman-painting.jpg" alt="Hand-painted portrait of Newman, a tan dog in a blue collar" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px"><img src="img/pet-dachshund-painting.jpg" alt="Hand-painted portrait of a black and tan long-haired dachshund" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px"></div>
+            <p class="sub" style="margin:8px 0 0;font-size:13px"><a href="index.html#pets-real">See each one next to the owner's photo ›</a></p>
+          </div>
         </fieldset>
         <fieldset>
           <legend>How many people or animals in the painting?</legend>
@@ -597,6 +602,10 @@ addEventListener('load',function(){try{
   var want=parseInt(q.get('figures'),10), c=document.getElementById('count');
   if(!isNaN(want)&&c){for(var i=0;i<10&&+c.textContent!==want;i++){document.getElementById(+c.textContent<want?'cnt-plus':'cnt-minus').click();}}
 }catch(e){}});
+</script>
+<script>
+(function(){var box=document.getElementById('pet-examples');function u(){var p=document.getElementById('s-pet');if(box&&p)box.hidden=!p.checked;}
+document.querySelectorAll('input[name=subject]').forEach(function(r){r.addEventListener('change',u);});addEventListener('load',u);u();})();
 </script>
 </body>
 </html>
