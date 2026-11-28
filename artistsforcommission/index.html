@@ -332,7 +332,7 @@ const money=n=>'$'+Math.round(n).toLocaleString('en-US');
 function chips(el,items,cur,onpick){el.innerHTML='';items.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',String(i===cur));b.addEventListener('click',()=>onpick(i));el.appendChild(b);});}
 function render(){
   chips($('subj-chips'),SUBJ.map(s=>s.name),S.subj,i=>{S.subj=i;S.figs=SUBJ[i].figs;render();});
-  chips($('size-chips'),SIZES.map(([a,b])=>a+' × '+b),S.size,i=>{S.size=i;render();});
+  chips($('size-chips'),SIZES.map(([a,b])=>a+' × '+b),S.size,i=>{S.size=i;S.sizePicked=true;render();});
   $('fig').textContent=S.figs;
   const r=$('rush');r.setAttribute('aria-pressed',String(S.rush));r.textContent=S.rush?'Rush · +25%':'Standard';
   const s=SUBJ[S.subj],[w,h]=SIZES[S.size],base=w*h*s.rate,extra=Math.max(0,S.figs-1),fa=base*.25*extra,sub=base+fa,ra=S.rush?sub*.25:0,crate=w>=30?175:0,tot=sub+ra+crate;
@@ -345,7 +345,7 @@ function render(){
   $('q-lines').innerHTML='';L.forEach(([k,v])=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');a.textContent=k;b.textContent=v;d.append(a,b);$('q-lines').appendChild(d);});
   $('q-pay').textContent=tot<500?'Paid in full when you order':'50% deposit today · '+money(tot/2);
   $('q-note').textContent=tot<500?'Commissions under $500 are paid in full.':'The balance of '+money(tot/2)+' is due only after you approve the finished painting.';
-  $('q-go').href='commission.html?subject='+s.q+'&size='+w+'x'+h+'&figures='+S.figs+(S.rush?'&rush=1':'');
+  $('q-go').href='commission.html?subject='+s.q+(S.sizePicked?'&size='+w+'x'+h:'')+'&figures='+S.figs+(S.rush?'&rush=1':'');
 }
 $('fig-less').addEventListener('click',()=>{S.figs=Math.max(0,S.figs-1);render();});
 $('fig-more').addEventListener('click',()=>{S.figs=Math.min(8,S.figs+1);render();});
