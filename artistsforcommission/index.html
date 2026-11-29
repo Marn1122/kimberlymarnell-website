@@ -92,6 +92,11 @@ nav.top .go{background:var(--ink);color:var(--bg);padding:7px 15px;border-radius
 @media (max-width:700px){.pet.wide{grid-template-columns:1fr}.pet.wide video{max-width:340px;margin:0 auto}.pet.wide .txt{padding:6px}}
 .pet.seeall{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:28px;min-height:280px;color:var(--ink);text-decoration:none;background:linear-gradient(160deg,rgba(255,106,74,.14),rgba(255,194,74,.12)),var(--card)}
 .pet.seeall b{font-size:24px;letter-spacing:-.02em;line-height:1.15}
+.more3{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.more3 .stage{aspect-ratio:4/5}
+.more3 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.more3 .ask{display:inline-block;margin:12px 6px 0;font-weight:600;color:var(--hot);font-size:15px}
+.more3 figcaption{flex-direction:column;gap:4px}
 .pets-cta{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .pets-cta p{color:var(--mut);font-size:15px}
 @media (prefers-reduced-motion:reduce){.pet .stage img{transition:none}}
@@ -258,6 +263,21 @@ footer{border-top:1px solid var(--line);padding:44px 0 calc(56px + env(safe-area
 <script>
 document.querySelectorAll('.pet .swap button').forEach(function(b){b.addEventListener('click',function(){var f=b.closest('.pet'),photo=b.dataset.v==='photo';f.classList.toggle('show-photo',photo);f.querySelectorAll('.swap button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});});
 </script>
+
+<section class="sec wrap" id="beyond" style="padding-top:0">
+  <p class="k rise">Not just canvas</p>
+  <h2 class="rise">Glass, mugs and needlepoint.</h2>
+  <p class="lede rise" style="margin-top:14px;max-width:620px">Kimberly also paints your pet by hand on glass, glassware and needlepoint canvas. Each one is made to order, so ask for a quote.</p>
+  <div class="more3">
+    <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-glass-photo.jpg" alt="The owner's photo of two small dogs on a gray blanket" loading="lazy" decoding="async"><img class="pt" src="img/pet-glass-painting.jpg" alt="Two small dogs hand-painted on glass in a white vintage window frame" loading="lazy" decoding="async">
+      <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Their photo</button><button type="button" data-v="painting" aria-pressed="true">On glass</button></div></div>
+      <figcaption><b>Painted on glass</b><span>Two dogs, in a vintage window frame</span><a class="ask" href="mailto:hello@artistsforcommission.com?subject=Quote%3A%20pet%20portrait%20painted%20on%20glass">Ask for a quote ›</a></figcaption></figure>
+    <figure class="card pet rise"><div class="stage"><video src="img/pet-mug-reel.mp4" poster="img/pet-mug-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Video: a plain glass mug, the dog's photo, then the dog hand-painted on the mug"></video></div>
+      <figcaption><b>Hand-painted glass mug</b><span>From their photo to a mug they'll use every day</span><a class="ask" href="mailto:hello@artistsforcommission.com?subject=Quote%3A%20hand-painted%20pet%20mug">Ask for a quote ›</a></figcaption></figure>
+    <figure class="card pet rise"><div class="stage"><video src="img/pet-needlepoint-reel.mp4" poster="img/pet-needlepoint-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Video: a dog hand-painted on a needlepoint canvas"></video></div>
+      <figcaption><b>Hand-painted needlepoint canvas</b><span>Your pet, painted for you to stitch</span><a class="ask" href="mailto:hello@artistsforcommission.com?subject=Quote%3A%20hand-painted%20needlepoint%20canvas">Ask for a quote ›</a></figcaption></figure>
+  </div>
+</section>
 
 <section class="sec alt" id="price">
   <div class="wrap builder">
