@@ -1,0 +1,12 @@
+# Artists for Commission notification mailer.
+# Called only by the artistsforcommission Pages site through a service binding (MAILER).
+# Free plan: can only email verified Email Routing destination addresses.
+name = "afc-mailer"
+main = "worker.js"
+compatibility_date = "2026-11-20"
+workers_dev = false
+preview_urls = false
+
+[[send_email]]
+name = "SEB"
+allowed_destination_addresses = ["kimberlysartandphotography@gmail.com", "kimberlymarnell@gmail.com"]
