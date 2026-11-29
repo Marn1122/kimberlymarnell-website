@@ -81,6 +81,15 @@ nav.top .go{background:var(--ink);color:var(--bg);padding:7px 15px;border-radius
 .pet .swap button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .pet figcaption{margin-top:14px;padding-inline:6px;display:flex;justify-content:space-between;gap:10px;font-size:15px}
 .pet figcaption span{color:var(--mut)}
+.pet.wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;padding:14px}
+.pet.wide video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:18px;background:var(--bg2);display:block}
+.pet.wide figcaption.txt{display:block;margin:0;padding:10px 10px 10px 0;font-size:17px}
+.pet.wide h3{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.03em;line-height:1.05;font-weight:800}
+.pet.wide .meta{margin-top:8px;color:var(--mut);font-size:15px}
+.gold-list{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.gold-list li{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px}
+.gold-list li b{font-weight:600;color:var(--sun);white-space:nowrap}
+@media (max-width:700px){.pet.wide{grid-template-columns:1fr}.pet.wide video{max-width:340px;margin:0 auto}.pet.wide .txt{padding:6px}}
 .pets-cta{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .pets-cta p{color:var(--mut);font-size:15px}
 @media (prefers-reduced-motion:reduce){.pet .stage img{transition:none}}
@@ -229,8 +238,13 @@ footer{border-top:1px solid var(--line);padding:44px 0 calc(56px + env(safe-area
     <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-dachshund-photo.jpg" alt="The owner's photo of a black and tan long-haired dachshund" loading="lazy" decoding="async"><img class="pt" src="img/pet-dachshund-painting.jpg" alt="Hand-painted acrylic portrait of a black and tan long-haired dachshund" loading="lazy" decoding="async">
       <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Their photo</button><button type="button" data-v="painting" aria-pressed="true">The painting</button></div></div>
       <figcaption><b>Pet portrait</b><span>Acrylic on canvas</span></figcaption></figure>
+    <figure class="card pet wide rise"><video src="img/pet-pollyanna-reel.mp4" poster="img/pet-pollyanna-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Video: gold leaf being brushed onto the name Pollyanna on a hand-painted cat portrait"></video>
+      <figcaption class="txt"><p class="k">Watch the gold go on</p><h3>Pollyanna</h3><p class="meta">Acrylic on canvas · 16 × 20 in · name in hand-applied gold leaf</p>
+        <p style="margin-top:16px">Make it shine. Add gold leaf to any commission and choose it on the order form.</p>
+        <ul class="gold-list"><li><span>Name in gold</span><b>+$50</b></li><li><span>Gold halo</span><b>+$50</b></li><li><span>Gold name tag</span><b>+$50</b></li><li><span>Whole gold leaf background</span><b>+$0.75 per sq in</b></li></ul>
+      </figcaption></figure>
   </div>
-  <div class="pets-cta rise"><a class="btn hot" href="commission.html?subject=pet">Commission a pet portrait</a><p>Pet portraits from $200 at 8 × 10.</p></div>
+  <div class="pets-cta rise"><a class="btn hot" href="commission.html?subject=pet">Commission a pet portrait</a><p>Pet portraits from $200 at 8 × 10. Gold leaf from $50.</p></div>
 </section>
 <script>
 document.querySelectorAll('.pet .swap button').forEach(function(b){b.addEventListener('click',function(){var f=b.closest('.pet'),photo=b.dataset.v==='photo';f.classList.toggle('show-photo',photo);f.querySelectorAll('.swap button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});});

@@ -270,6 +270,16 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
             <div class="opt"><input type="radio" name="mood" id="c-match" value="Match my room"><label for="c-match"><b>Match my room</b><span>Tell us the colors</span></label></div>
           </div>
         </fieldset>
+        <fieldset id="gold-wrap">
+          <legend>Hand-applied gold leaf <span style="font-weight:400;color:var(--muted)">(optional)</span></legend>
+          <div class="opts">
+            <div class="opt"><input type="checkbox" name="gold" id="g-name" value="Name in gold leaf"><label for="g-name"><b>Name in gold</b><span>Your pet's or person's name · +$50</span></label></div>
+            <div class="opt"><input type="checkbox" name="gold" id="g-halo" value="Gold leaf halo"><label for="g-halo"><b>Gold halo</b><span>A glowing halo · +$50</span></label></div>
+            <div class="opt"><input type="checkbox" name="gold" id="g-tag" value="Gold leaf name tag"><label for="g-tag"><b>Gold name tag</b><span>On the collar · +$50</span></label></div>
+            <div class="opt"><input type="checkbox" name="gold" id="g-bg" value="Gold leaf background"><label for="g-bg"><b>Gold background</b><span id="g-bg-amt">$0.75 per sq in of canvas</span></label></div>
+          </div>
+          <div id="g-name-wrap" hidden style="margin-top:12px"><label for="g-name-text" style="display:block;font-size:14px;margin-bottom:6px">Name to write in gold</label><input id="g-name-text" type="text" maxlength="40" autocomplete="off" style="width:100%;max-width:360px"></div>
+        </fieldset>
         <div class="nav"><button type="button" class="btn back">Back</button><button type="button" class="btn solid next">Next: reference photos</button></div>
       </section>
 
@@ -396,6 +406,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
 <script>
 (function(){
   /* ---- pricing (approved: $2.50 per sq in) ---- */
+  var GOLD_ITEM = 50, GOLD_BG = 0.75; /* gold leaf (approved 11/28): $50 each for name, halo or name tag; background $0.75 per sq in */
   var RATE_PEOPLE = 3.0, RATE_OTHER = 2.5, EXTRA = 0.25, RUSH = 0.25, OVERSIZE = 175; /* oversize = crate + insured freight for 30x40 and larger */
   /* Bluevine payment link where the buyer enters the amount. Leave '' until it exists. */
   var PAY_LINK = 'https://pay.bluevine.com/p/26fc2790c2254b94bf283d54a285a9c7';
@@ -422,11 +433,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
     var sub=base+extra, rush=val('speed')==='Rush'?sub*RUSH:0;
     var large=w*h>=1200, rolled=large&&val('pack')==='Rolled';
     var big=(large&&!rolled)?OVERSIZE:0;
-    var total=Math.round(sub+rush+big);
+    var gi=0; ['g-name','g-halo','g-tag'].forEach(function(id){if($(id)&&$(id).checked)gi+=GOLD_ITEM;});
+    var gbg=($('g-bg')&&$('g-bg').checked)?w*h*GOLD_BG:0, gold=gi+gbg;
+    var total=Math.round(sub+rush+big+gold);
     var full=total<500||val('plan')==='full';
     var dep=full?total:Math.ceil(total/2);
-    return {w:w,h:h,base:base,extra:extra,rush:rush,big:big,large:large,rolled:rolled,full:full,small:total<500,total:total,dep:dep,bal:total-dep};
+    return {gi:gi,gbg:gbg,gold:gold,w:w,h:h,base:base,extra:extra,rush:rush,big:big,large:large,rolled:rolled,full:full,small:total<500,total:total,dep:dep,bal:total-dep};
   }
+  function goldList(itemsOnly){var a=[];[['g-name','name'],['g-halo','halo'],['g-tag','name tag'],['g-bg','background']].forEach(function(g){if($(g[0]).checked&&!(itemsOnly&&g[0]==='g-bg'))a.push(g[1]);});return a;}
+  function goldText(){var a=goldList(false);if(!a.length)return 'None';return a.join(', ')+($('g-name').checked&&$('g-name-text').value.trim()?' · name: '+$('g-name-text').value.trim():'');}
   function render(){
     var p=price();
     var subj=val('subject'), med=val('medium');
@@ -435,7 +450,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
     var L=[['Canvas '+p.w+' × '+p.h+' in ('+(p.w*p.h)+' sq in × $'+rate().toFixed(2)+')',money(p.base)]];
     if(p.extra) L.push(['Extra subjects ('+(state.count-1)+' × 25%)','+'+money(p.extra)]);
     if(p.rush) L.push(['Rush timeline (+25%)','+'+money(p.rush)]);
+    if(p.gi) L.push(['Gold leaf ('+goldList(true).join(', ')+')','+'+money(p.gi)]);
+    if(p.gbg) L.push(['Gold leaf background ('+(p.w*p.h)+' sq in × $0.75)','+'+money(p.gbg)]);
     if(p.big) L.push(['Oversize crate & freight','+'+money(p.big)]);
+    $('g-bg-amt').textContent='$0.75 per sq in · +'+money(p.w*p.h*GOLD_BG)+' at this size'; $('g-name-wrap').hidden=!$('g-name').checked;
     L.push([p.rolled?'Insured shipping, rolled in a tube':'Insured shipping', $('country').value==='United States'?(p.big?'Included':'Free (US)'):'Quoted separately']);
     $('pack-wrap').hidden=!p.large;
     $('plan-dep-wrap').hidden=p.small; $('plan-note').hidden=!p.small;
@@ -520,6 +538,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
     if($('occasion').value.trim()) lines.push('Occasion: '+$('occasion').value.trim());
     lines.push('Size: '+p.w+' x '+p.h+' in · '+val('medium'));
     lines.push('Background: '+val('bg')+' · Color: '+val('mood'));
+    lines.push('Gold leaf: '+goldText()+(p.gold?' (+'+money(p.gold)+')':''));
     lines.push('Timeline: '+val('speed')+($('needby').value?' · Needed by '+$('needby').value:''));
     lines.push('Photos: '+state.photos.length+' ('+state.photos.map(function(x){return x.name}).join(', ')+') - attached to this email');
     if($('notes').value.trim()) lines.push('Notes: '+$('notes').value.trim());
@@ -537,6 +556,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
       ['Subject',val('subject')+' · '+state.count+' figure'+(state.count===1?'':'s')+($('occasion').value.trim()?' · '+$('occasion').value.trim():'')],
       ['Painting',p.w+' × '+p.h+' in · '+val('medium')],
       ['Style',val('bg')+' · '+val('mood')],
+      ['Gold leaf',goldText()+(p.gold?' · +'+money(p.gold):'')],
       ['Photos',state.photos.length+' photo'+(state.photos.length===1?'':'s')],
       ['Timeline',val('speed')+($('needby').value?' · needed by '+$('needby').value:'')],
       ['Ship to',$('name').value+', '+[$('addr').value,$('city').value,$('state').value,$('zip').value,$('country').value].join(', ')],
