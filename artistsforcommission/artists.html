@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded',function(){
       shown++;
       h+='<a class="acard" href="'+a.page+'"><div class="cover">'+a.images.map(function(i){return '<img src="'+i+'" alt="" loading="lazy">'}).join('')+'</div>'+
         '<div class="body">'+(a.founding?'<span class="badge">★ Founding artist</span>':'')+'<h3>'+esc(a.name)+'</h3><p class="meta">'+esc(a.location)+' · '+esc(a.mediums.join(', '))+'</p>'+
-        '<p class="meta">'+esc(a.blurb)+'</p><p class="meta">From <b style="color:var(--fg)">'+afcMoney(a.from)+'</b></p>'+
+        '<p class="meta">'+esc(a.blurb)+'</p>'+(a.from?'<p class="meta">From <b style="color:var(--fg)">'+afcMoney(a.from)+'</b></p>':'')+
         '<div class="tags">'+a.styles.map(function(s){return '<span class="tag">'+esc(s)+'</span>'}).join('')+'</div></div></a>';
     });
     if(f==='all'&&!term){
@@ -76,6 +76,14 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   document.querySelectorAll('.chip').forEach(function(c){c.addEventListener('click',function(){f=c.dataset.f;render()})});
   q.addEventListener('input',render); render();
+  fetch('/api/artists').then(function(r){return r.ok?r.json():{artists:[]}}).then(function(j){
+    var M={'Pet':'Pets','Person':'People & families','House':'Homes & places'};
+    (j.artists||[]).forEach(function(x){
+      AFC_ARTISTS.push({slug:x.slug,name:x.name,location:x.city||'',page:x.page,styles:x.subjects.map(function(s){return M[s]||s}),
+        mediums:x.mediums,blurb:x.bio,images:x.images,from:x.from});
+    });
+    if((j.artists||[]).length) render();
+  }).catch(function(){});
 });
 </script>
 <footer class="foot"><div class="wrap">

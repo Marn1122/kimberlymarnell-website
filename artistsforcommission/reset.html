@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a new password · Artists for Commission</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+<header class="gnav" id="top"><div class="gin"><a class="brand" href="index.html" style="opacity:1">Artists <span>for</span> Commission</a></div></header>
+<main class="wrap acct" style="max-width:480px">
+  <h1>New <span class="serif">password.</span></h1>
+  <form class="card" id="f" style="margin-top:24px" novalidate>
+    <label>New password<input class="in" id="pw" type="password" autocomplete="new-password" minlength="8"></label>
+    <label>Type it again<input class="in" id="pw2" type="password" autocomplete="new-password"></label>
+    <p class="err" id="err" hidden></p>
+    <button class="btn" type="submit">Save and log in</button>
+  </form>
+</main>
+<script src="afc-account.js"></script>
+<script>
+document.getElementById('f').addEventListener('submit',function(e){
+  e.preventDefault(); var err=document.getElementById('err'), a=document.getElementById('pw').value, b=document.getElementById('pw2').value;
+  if(a.length<8){err.textContent='Please use at least 8 characters.';err.hidden=false;return}
+  if(a!==b){err.textContent='The two passwords don’t match.';err.hidden=false;return}
+  AFCA.api('/api/auth/reset',{method:'POST',body:{token:location.hash.slice(1),password:a}}).then(function(){location.replace('account.html')}).catch(function(x){err.textContent=x.message;err.hidden=false});
+});
+</script>
+</body>
+</html>

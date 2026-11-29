@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apply to join · Artists for Commission</title>
+<title>Join as an artist · Artists for Commission</title>
 <meta name="description" content="Apply to sell commissions on Artists for Commission. About five minutes. No fees to join.">
 <link rel="canonical" href="https://www.artistsforcommission.com/join">
 <meta property="og:type" content="website">
@@ -79,8 +79,8 @@ textarea.in{min-height:110px;resize:vertical}
 <main class="wrap">
 <div class="join">
 <form id="f" novalidate>
-  <h1 class="headline" style="font-size:clamp(34px,5vw,56px)">Apply to <span class="serif">join.</span></h1>
-  <p class="lead" style="margin-top:10px">About five minutes. No fees to join. At the end your application opens as an email, ready to send with your images.</p>
+  <h1 class="headline" style="font-size:clamp(34px,5vw,56px)">Create your <span class="serif">artist page.</span></h1><p class="muted" style="margin-top:8px">Already have one? <a href="account.html">Log in ›</a></p>
+  <p class="lead" style="margin-top:10px">About five minutes. No fees to join. Your page goes live the moment you finish, and you can edit it any time.</p>
   <div class="prog" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   <p class="stepname" id="stepname" aria-live="polite"></p>
 
@@ -92,7 +92,15 @@ textarea.in{min-height:110px;resize:vertical}
       <div class="field"><label for="email">Email</label><input class="in" id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
       <div class="field"><label for="city">City and state</label><input class="in" id="city" autocomplete="address-level2" placeholder="e.g. Austin, TX"></div>
     </div>
-    <div class="field"><label for="link">Instagram or website <span class="hint">(optional)</span></label><input class="in" id="link" placeholder="@yourname or yoursite.com"></div>
+    <div class="field"><label for="pw">Create a password <span class="hint">(at least 8 characters, to log in and edit your page)</span></label><input class="in" id="pw" type="password" autocomplete="new-password" minlength="8"></div>
+    <div class="two">
+      <div class="field"><label for="instagram">Instagram <span class="hint">(optional)</span></label><input class="in" id="instagram" placeholder="@yourname"></div>
+      <div class="field"><label for="tiktok">TikTok <span class="hint">(optional)</span></label><input class="in" id="tiktok" placeholder="@yourname"></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="facebook">Facebook <span class="hint">(optional)</span></label><input class="in" id="facebook" placeholder="yourpage"></div>
+      <div class="field"><label for="link">Website <span class="hint">(optional)</span></label><input class="in" id="link" placeholder="yoursite.com"></div>
+    </div>
     <div class="field"><label for="bio">Describe your style in a sentence or two</label><textarea class="in" id="bio" maxlength="220" placeholder="e.g. Soft, painterly pet portraits in oil, with lots of warm light."></textarea><p class="count"><span id="bio-n">0</span>/220</p></div>
     <p class="err" hidden></p>
     <div class="nav2"><span></span><button class="btn next" type="button">Continue</button></div>
@@ -109,7 +117,7 @@ textarea.in{min-height:110px;resize:vertical}
     <div class="field"><span class="lbl">Your mediums</span>
       <div class="pick" id="mediums"><button type="button" aria-pressed="false">Oil</button><button type="button" aria-pressed="false">Acrylic</button><button type="button" aria-pressed="false">Watercolor</button><button type="button" aria-pressed="false">Gouache</button><button type="button" aria-pressed="false">Pastel</button><button type="button" aria-pressed="false">Charcoal &amp; pencil</button><button type="button" aria-pressed="false">Digital</button></div></div>
     <div class="field"><span class="lbl">Add 3 to 8 of your best pieces</span>
-      <label class="drop" id="drop"><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple hidden><b>Drop images here or tap to choose</b>JPG or PNG. They preview your card here; you attach them to your email at the end.</label>
+      <label class="drop" id="drop"><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple hidden><b>Drop images here or tap to choose</b>JPG or PNG. They upload to your page when you finish.</label>
       <div class="thumbs" id="thumbs"></div></div>
     <p class="err" hidden></p>
     <div class="nav2"><button class="btn line back" type="button">Back</button><button class="btn next" type="button">Continue</button></div>
@@ -138,28 +146,26 @@ textarea.in{min-height:110px;resize:vertical}
   </section>
 
   <!-- 4 -->
-  <section class="panel" data-step="4" data-name="Agree and send" style="padding:0" hidden>
+  <section class="panel" data-step="4" data-name="Agree and publish" style="padding:0" hidden>
     <h2>Almost <span class="serif">there.</span></h2>
     <div class="example" style="font-size:16px">You keep <b data-keep>90%</b> of every payment. Our <b data-fee>10%</b> fee includes card processing. On an $800 commission you receive <b id="ex-keep">$720</b>.</div>
-    <div class="example" style="font-size:16px">After you're approved, you'll connect your bank through our secure payment partner. We never see or store your bank details.</div>
+    <div class="example" style="font-size:16px">Before you take payments through the site, you'll connect your bank through our secure payment partner. We never see or store your bank details. Until then, clients send you requests from your page and you reply by email.</div>
     <label class="check"><input type="checkbox" id="a1"><span>The work I submitted is my own, and I painted it.</span></label>
     <label class="check"><input type="checkbox" id="a2"><span>I agree to the <span data-fee>10%</span> platform fee on commissions I'm paid for through Artists for Commission.</span></label>
     <label class="check"><input type="checkbox" id="a3"><span>I agree to the artist terms, including sketch approval before painting and insured shipping.</span></label>
     <p class="err" hidden></p>
-    <div class="nav2"><button class="btn line back" type="button">Back</button><button class="btn" id="send" type="button">Send application</button></div>
+    <div class="nav2"><button class="btn line back" type="button">Back</button><button class="btn" id="send" type="button">Create my page</button></div>
   </section>
 
   <section class="done" id="done" hidden style="padding:0">
     <div class="tick" aria-hidden="true">✓</div>
-    <h2 class="headline" style="font-size:clamp(32px,4.5vw,50px)">Almost done, <span class="serif" id="done-name">artist.</span></h2>
-    <p class="lead" style="margin:14px auto 0;max-width:38ch">Your email app has opened with your application. <b style="color:var(--fg)">Attach your 3 to 8 images and press send.</b></p>
+    <h2 class="headline" style="font-size:clamp(32px,4.5vw,50px)">You're live, <span class="serif" id="done-name">artist.</span></h2>
+    <p class="lead" style="margin:14px auto 0;max-width:40ch">Your artist page is published. Share it everywhere you post your work.</p>
     <div class="after">
-      <div><b>Email didn't open?</b><br><span class="muted">Copy your application below and email it, with your images, to <b style="color:var(--fg)">kimberlysartandphotography@gmail.com</b>.</span>
-        <textarea id="copy-text" class="in" readonly style="margin-top:12px;min-height:150px;font-size:14px" aria-label="Your application"></textarea>
-        <p style="margin-top:10px"><button class="btn small line" type="button" id="copy-btn">Copy application</button></p></div>
-      <div><b>1. We review your work.</b><br><span class="muted">A working artist looks at every application and replies by email.</span></div>
-      <div><b>2. You connect payouts.</b><br><span class="muted">If approved, we send a secure Stripe link to connect your bank.</span></div>
-      <div><b>3. Your page goes live.</b><br><span class="muted">Share your link and start taking commissions.</span></div>
+      <div><b>Your page</b><br><a id="done-link" href="#" target="_blank" rel="noopener" style="overflow-wrap:anywhere"></a>
+        <p style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px"><a class="btn small" id="done-view" href="#" target="_blank" rel="noopener">See it live ↗</a><button class="btn small line" type="button" id="done-share">Share</button><button class="btn small line" type="button" id="done-copy">Copy link</button></p>
+        <p class="muted" style="font-size:14px;margin-top:8px">For Instagram and TikTok, put the link in your bio or story.</p></div>
+      <div><b>Edit any time</b><br><span class="muted">Log in to <a href="account.html">My page</a> to change your prices, add paintings and see requests from clients.</span></div>
     </div>
   </section>
 </form>
@@ -184,8 +190,8 @@ textarea.in{min-height:110px;resize:vertical}
 <script>
 document.addEventListener('DOMContentLoaded',function(){
   var $=function(id){return document.getElementById(id)};
-  var panels=[].slice.call(document.querySelectorAll('.panel')),step=1,images=[],KEY='afc-join-draft';
-  var fields=['name','email','city','link','bio','rate','extra','p-small','p-med','p-large','turn'];
+  var panels=[].slice.call(document.querySelectorAll('.panel')),step=1,images=[],files=[],KEY='afc-join-draft';
+  var fields=['name','email','city','instagram','tiktok','facebook','link','bio','rate','extra','p-small','p-med','p-large','turn'];
   function picked(id){return [].slice.call($(id).querySelectorAll('[aria-pressed="true"]')).map(function(b){return b.textContent})}
   function mode(){return $('mode').querySelector('[aria-pressed="true"]').dataset.m}
   function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
@@ -205,6 +211,7 @@ document.addEventListener('DOMContentLoaded',function(){
       if(!$('name').value.trim()) return err(1,'Please add your name or studio name.');
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('email').value.trim())) return err(1,'Please add an email address we can reach you at.');
       if(!$('city').value.trim()) return err(1,'Please add your city and state.');
+      if($('pw').value.length<8) return err(1,'Please create a password with at least 8 characters.');
       if($('bio').value.trim().length<10) return err(1,'Add a short sentence about your style.');
     }
     if(n===2){
@@ -216,7 +223,7 @@ document.addEventListener('DOMContentLoaded',function(){
       if(mode()==='sqin'&&!(parseFloat($('rate').value)>0)) return err(3,'Add your rate per square inch.');
       if(mode()==='flat'&&!(parseFloat($('p-small').value)>0&&parseFloat($('p-med').value)>0&&parseFloat($('p-large').value)>0)) return err(3,'Add a price for each size.');
     }
-    if(n===4){ if(!($('a1').checked&&$('a2').checked&&$('a3').checked)) return err(4,'Please check all three boxes to send.'); }
+    if(n===4){ if(!($('a1').checked&&$('a2').checked&&$('a3').checked)) return err(4,'Please check all three boxes to continue.'); }
     return err(n,'');
   }
   function preview(){
@@ -240,7 +247,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function save(){
     var d={step:step,mode:mode(),styles:picked('styles'),surfaces:picked('surfaces'),mediums:picked('mediums'),rush:$('rush').checked};
     fields.forEach(function(k){d[k]=$(k).value});
-    try{localStorage.setItem(KEY,JSON.stringify(d));$('saved').textContent='Draft saved on this device. Images are not saved; you attach them to your email at the end.'}catch(e){}
+    try{localStorage.setItem(KEY,JSON.stringify(d));$('saved').textContent='Draft saved on this device (not your password or images).'}catch(e){}
   }
   function load(){
     try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;
@@ -255,14 +262,14 @@ document.addEventListener('DOMContentLoaded',function(){
   function addFiles(list){
     [].slice.call(list).forEach(function(f){
       if(!/^image\//.test(f.type)||images.length>=8) return;
-      images.push(URL.createObjectURL(f));
+      images.push(URL.createObjectURL(f)); files.push(f);
     });
     drawThumbs(); preview(); if(step===2&&images.length>=3) err(2,'');
   }
   function drawThumbs(){
     $('thumbs').innerHTML=images.map(function(u,i){return '<div><img src="'+u+'" alt="Your image '+(i+1)+'"><button type="button" data-i="'+i+'" aria-label="Remove image '+(i+1)+'">×</button></div>'}).join('');
   }
-  $('thumbs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;URL.revokeObjectURL(images[b.dataset.i]);images.splice(+b.dataset.i,1);drawThumbs();preview()});
+  $('thumbs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;URL.revokeObjectURL(images[b.dataset.i]);images.splice(+b.dataset.i,1);files.splice(+b.dataset.i,1);drawThumbs();preview()});
   $('files').addEventListener('change',function(){addFiles(this.files);this.value=''});
   var drop=$('drop');
   ['dragenter','dragover'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('over')})});
@@ -290,16 +297,31 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   $('send').addEventListener('click',function(){
     if(!check(4)) return;
-    var to='kimberlysartandphotography@gmail.com',sub='Artist application: '+$('name').value.trim(),body=summary();
-    location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);
-    panels.forEach(function(p){p.hidden=true}); $('done').hidden=false;
-    $('done-name').textContent=($('name').value.trim().split(' ')[0]||'artist')+'.';
-    $('copy-text').value='To: '+to+'\nSubject: '+sub+'\n\n'+body;
-    document.querySelectorAll('.prog span').forEach(function(s){s.classList.add('on')});
-    $('stepname').textContent='Last step: send the email';
-    scrollTo({top:0});
+    var btn=$('send'), e4=panels[3].querySelector('.err');
+    var d={email:$('email').value.trim(),password:$('pw').value,name:$('name').value.trim(),city:$('city').value.trim(),bio:$('bio').value.trim(),
+      instagram:$('instagram').value,tiktok:$('tiktok').value,facebook:$('facebook').value,website:$('link').value,
+      subjects:picked('styles'),surfaces:picked('surfaces'),mediums:picked('mediums'),price_mode:mode(),rate:$('rate').value,extra:$('extra').value,
+      p_small:$('p-small').value,p_med:$('p-med').value,p_large:$('p-large').value,turn:$('turn').value,rush:$('rush').checked};
+    btn.disabled=true; btn.textContent='Creating your page…'; err(4,'');
+    AFCA.api('/api/auth/signup',{method:'POST',body:d}).then(function(r){
+      var list=files.slice(), n=0;
+      return (function next(){ if(!list.length) return r; btn.textContent='Uploading painting '+(++n)+' of '+files.length+'…';
+        return AFCA.upload(list.shift()).then(next,function(){return next()}); })();
+    }).then(function(r){
+      try{localStorage.removeItem(KEY)}catch(x){}
+      panels.forEach(function(p){p.hidden=true}); $('done').hidden=false;
+      $('done-name').textContent=($('name').value.trim().split(' ')[0]||'artist')+'.';
+      $('done-link').textContent=r.url; $('done-link').href=r.url; $('done-view').href=r.url;
+      $('done-share').onclick=function(){if(navigator.share)navigator.share({title:'Commission a painting from '+d.name,url:r.url}).catch(function(){});else $('done-copy').click()};
+      $('done-copy').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(r.url).then(function(){$('done-copy').textContent='Copied'})};
+      document.querySelectorAll('.prog span').forEach(function(s){s.classList.add('on')});
+      $('stepname').textContent='Done'; $('saved').textContent=''; scrollTo({top:0});
+    }).catch(function(x){
+      btn.disabled=false; btn.textContent='Create my page';
+      if(x.status===409){ e4.innerHTML='There is already an account with that email. <a href="account.html">Log in</a> instead.'; e4.hidden=false; }
+      else err(4,x.message);
+    });
   });
-  $('copy-btn').addEventListener('click',function(){var t=$('copy-text');t.select();try{navigator.clipboard.writeText(t.value).then(function(){$('copy-btn').textContent='Copied'})}catch(e){document.execCommand&&document.execCommand('copy');$('copy-btn').textContent='Copied'}});
   load(); preview(); show(1);
 });
 </script>
@@ -313,6 +335,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div class="partner"><span>© 2026 Artists for Commission · A Haven Art House studio · Irvine, California</span><span>Kimberly Marnell Fine Art is our partner.</span></div>
 </div></footer>
 <script src="artists.js"></script>
+<script src="afc-account.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

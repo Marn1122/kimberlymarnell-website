@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My artist page · Artists for Commission</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+<header class="gnav" id="top"><div class="gin">
+<a class="brand" href="index.html" style="opacity:1">Artists <span>for</span> Commission</a>
+<nav class="links" aria-label="Main"><a href="index.html">Home</a><a href="artists.html">Find an artist</a><a href="for-artists.html">For artists</a><a class="pill" href="account.html" aria-current="page">My page</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-label="Open menu">Menu</button>
+</div></header>
+
+<main class="wrap acct">
+  <!-- logged out -->
+  <section id="login" hidden style="max-width:440px">
+    <h1>Log <span class="serif">in.</span></h1>
+    <p class="muted" style="margin-top:8px">Edit your artist page, add paintings and see requests from clients.</p>
+    <form class="card" id="login-f" style="margin-top:24px" novalidate>
+      <label>Email<input class="in" id="l-email" type="email" autocomplete="email" required></label>
+      <label>Password<input class="in" id="l-pw" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="l-err" hidden></p>
+      <button class="btn" type="submit">Log in</button>
+      <p class="muted" style="font-size:14px">Forgot your password? Email <a href="mailto:hello@artistsforcommission.com?subject=Password%20reset">hello@artistsforcommission.com</a> and we'll send you a reset link.</p>
+    </form>
+    <p style="margin-top:22px">New here? <a href="join.html">Create your artist page ›</a></p>
+  </section>
+
+  <!-- logged in -->
+  <section id="dash" hidden>
+    <div class="bar" style="justify-content:space-between">
+      <div><h1>Hi, <span class="serif" id="hi">artist</span></h1><p class="muted" id="whoami" style="margin-top:6px"></p></div>
+      <div class="bar"><a class="btn" id="view" href="#" target="_blank" rel="noopener">View my live page ↗</a><a class="btn line" id="admin-link" href="admin.html" hidden>Admin</a><button class="btn line" id="logout" type="button">Log out</button></div>
+    </div>
+
+    <div class="grid">
+      <div class="stack">
+        <div class="card">
+          <h2>Share your page</h2>
+          <div class="bar"><input class="in" id="share-url" readonly style="flex:1;min-width:220px"><button class="btn small" type="button" id="copy">Copy link</button></div>
+          <div class="bar" id="share-btns"></div>
+          <p class="muted" style="font-size:14px">For Instagram and TikTok, copy your link and add it to your bio or story.</p>
+        </div>
+
+        <div class="card" id="req-card">
+          <h2>Requests from clients <span class="dot" id="req-n" hidden></span></h2>
+          <div class="stack" id="req-list" style="gap:10px"><p class="muted">No requests yet. Share your page to get your first one.</p></div>
+        </div>
+
+        <form class="card" id="prof" novalidate>
+          <h2>About you</h2>
+          <label>Name or studio name<input class="in" id="name" maxlength="80"></label>
+          <label>City and state<input class="in" id="city" maxlength="80"></label>
+          <label>About your style<textarea class="in" id="bio" maxlength="400"></textarea></label>
+          <span style="font-weight:600;font-size:15px">What you paint</span><div class="pick" id="subjects"></div>
+          <span style="font-weight:600;font-size:15px">Also paint on <span class="muted" style="font-weight:400">(optional)</span></span><div class="pick" id="surfaces"></div>
+          <span style="font-weight:600;font-size:15px">Your mediums</span><div class="pick" id="mediums"></div>
+          <h2 style="margin-top:8px">Your social media</h2>
+          <div class="two"><label>Instagram<input class="in" id="instagram" placeholder="@yourname"></label><label>TikTok<input class="in" id="tiktok" placeholder="@yourname"></label></div>
+          <div class="two"><label>Facebook<input class="in" id="facebook" placeholder="yourpage"></label><label>Website<input class="in" id="website" placeholder="yoursite.com"></label></div>
+          <h2 style="margin-top:8px">Your prices</h2>
+          <div class="seg" id="mode"><button type="button" data-m="sqin" aria-pressed="true">Per square inch</button><button type="button" data-m="flat" aria-pressed="false">Flat by size</button></div>
+          <div id="m-sqin" class="two"><label>Rate per sq in ($)<input class="in" id="rate" type="number" min="0" step="0.25" inputmode="decimal"></label>
+            <label>Each extra person or pet<select class="in" id="extra"><option value="0">No extra charge</option><option value="0.15">+15%</option><option value="0.25">+25%</option><option value="0.5">+50%</option></select></label></div>
+          <div id="m-flat" hidden><div class="two"><label>8 × 10 in ($)<input class="in" id="p_small" type="number" min="0" inputmode="numeric"></label><label>16 × 20 in ($)<input class="in" id="p_med" type="number" min="0" inputmode="numeric"></label></div>
+            <label style="margin-top:14px">24 × 36 in ($)<input class="in" id="p_large" type="number" min="0" inputmode="numeric"></label></div>
+          <div class="two"><label>Usual time to finish<select class="in" id="turn"><option>1–2 weeks</option><option>2–4 weeks</option><option>4–6 weeks</option><option>6–8 weeks</option><option>8+ weeks</option></select></label>
+            <label style="align-self:end;display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="rush" style="width:20px;height:20px"> I take rush orders</label></div>
+          <p class="err" id="p-err" hidden></p>
+          <div class="bar"><button class="btn" type="submit" id="save">Save changes</button><span class="status" id="p-status"></span></div>
+        </form>
+
+        <div class="card">
+          <h2>Your paintings</h2>
+          <p class="muted" style="font-size:14px;margin-top:-8px">Up to 12. The first one is your cover and the picture people see when you share your link. Changes show on your page right away.</p>
+          <div class="thumbs" id="thumbs"></div>
+          <label class="drop"><input type="file" id="files" accept="image/*" multiple hidden><b>Add paintings</b>Tap to choose photos</label>
+          <p class="status" id="i-status"></p>
+        </div>
+      </div>
+
+      <div>
+        <p class="muted" style="font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Your page, live</p>
+        <div class="frame"><iframe id="live" title="Your live artist page"></iframe></div>
+      </div>
+    </div>
+  </section>
+  <p id="loading" class="muted">Loading…</p>
+</main>
+
+<script src="afc-account.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, me=null;
+  function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
+  function pills(id,all,on){$(id).innerHTML=all.map(function(x){return '<button type="button" aria-pressed="'+(on.indexOf(x)>=0)+'">'+esc(x)+'</button>'}).join('')}
+  function picked(id){return [].slice.call($(id).querySelectorAll('[aria-pressed="true"]')).map(function(b){return b.textContent})}
+  function setMode(m){$('mode').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.m===m)});$('m-sqin').hidden=m!=='sqin';$('m-flat').hidden=m!=='flat'}
+  function mode(){return $('mode').querySelector('[aria-pressed="true"]').dataset.m}
+  function reloadLive(){var f=$('live');f.src='/a/'+me.artist.slug+'?t='+Date.now()}
+
+  function load(){
+    AFCA.api('/api/me').then(function(j){
+      me=j; $('loading').hidden=true; $('login').hidden=true; $('dash').hidden=false;
+      var a=j.artist; if(!a){$('whoami').textContent='Signed in as '+j.email+'. No artist page yet.';return}
+      $('hi').textContent=(a.name.split(' ')[0]||'artist')+'.'; $('whoami').textContent='Signed in as '+j.email;
+      $('admin-link').hidden=!j.admin; $('view').href='/a/'+a.slug;
+      ['name','city','bio','instagram','tiktok','facebook','website','rate','p_small','p_med','p_large','turn'].forEach(function(k){$(k).value=a[k]==null?'':(a[k]===0&&k!=='rate'?'':a[k])});
+      $('extra').value=String(a.extra); $('rush').checked=a.rush;
+      if(a.instagram) $('instagram').value='@'+a.instagram; if(a.tiktok) $('tiktok').value='@'+a.tiktok;
+      pills('subjects',AFCA.SUBJECTS,a.subjects); pills('surfaces',AFCA.SURFACES,a.surfaces); pills('mediums',AFCA.MEDIUMS,a.mediums);
+      setMode(a.price_mode); drawThumbs(j.images); drawShare(a); drawReq(j.inquiries); reloadLive();
+    }).catch(function(e){ $('loading').hidden=true; if(e.status===401){$('login').hidden=false;$('dash').hidden=true} else $('loading').hidden=false,$('loading').textContent=e.message; });
+  }
+
+  function drawShare(a){
+    var u=a.url, t=encodeURIComponent('Commission a painting from '+a.name), e=encodeURIComponent(u);
+    $('share-url').value=u;
+    var L=[['Facebook','https://www.facebook.com/sharer/sharer.php?u='+e],['X','https://x.com/intent/post?url='+e+'&text='+t],['Pinterest','https://pinterest.com/pin/create/button/?url='+e+'&description='+t],['LinkedIn','https://www.linkedin.com/sharing/share-offsite/?url='+e],['WhatsApp','https://wa.me/?text='+t+'%20'+e],['Email','mailto:?subject='+t+'&body='+e]];
+    $('share-btns').innerHTML=(navigator.share?'<button type="button" class="btn line small" id="native">Share…</button>':'')+L.map(function(l){return '<a class="btn line small" target="_blank" rel="noopener" href="'+l[1]+'">'+l[0]+'</a>'}).join('');
+    if($('native')) $('native').onclick=function(){navigator.share({title:'Commission a painting from '+a.name,url:u}).catch(function(){})};
+  }
+  $('copy').onclick=function(){var v=$('share-url').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){$('copy').textContent='Copied';setTimeout(function(){$('copy').textContent='Copy link'},1600)},function(){$('share-url').select()})};
+
+  function drawReq(list){
+    var n=list.filter(function(q){return !q.read}).length; $('req-n').hidden=!n; $('req-n').textContent=n;
+    if(!list.length) return;
+    $('req-list').innerHTML=list.map(function(q){return '<div class="inq'+(q.read?'':' new')+'"><b>'+esc(q.name)+'</b> · <a href="mailto:'+esc(q.email)+'?subject='+encodeURIComponent('Your commission request')+'">'+esc(q.email)+'</a><br><span class="muted">'+esc([q.subject,q.size].filter(Boolean).join(' · '))+' · '+new Date(q.created).toLocaleDateString()+'</span><p style="margin-top:6px;white-space:pre-wrap">'+esc(q.message)+'</p></div>'}).join('');
+    if(n) AFCA.api('/api/inquiries/read',{method:'POST',body:{}}).catch(function(){});
+  }
+
+  function drawThumbs(imgs){
+    $('thumbs').innerHTML=imgs.map(function(i,n){return '<div class="t" data-id="'+i.id+'"><img src="'+i.src+'" alt="Painting '+(n+1)+'"><div>'+(n?'<button type="button" data-up aria-label="Move earlier">←</button>':'<span></span>')+'<button type="button" data-del aria-label="Remove painting '+(n+1)+'">×</button></div></div>'}).join('');
+    me.images=imgs;
+  }
+  $('thumbs').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return; var t=b.closest('.t'), id=+t.dataset.id, imgs=me.images.slice(), i=imgs.findIndex(function(x){return x.id===id});
+    if(b.hasAttribute('data-del')){ if(!confirm('Remove this painting from your page?')) return;
+      AFCA.api('/api/images/'+id,{method:'DELETE'}).then(function(){imgs.splice(i,1);drawThumbs(imgs);reloadLive()}).catch(function(x){$('i-status').textContent=x.message}); }
+    else { var m=imgs.splice(i,1)[0]; imgs.splice(i-1,0,m); drawThumbs(imgs);
+      AFCA.api('/api/images/order',{method:'POST',body:{ids:imgs.map(function(x){return x.id})}}).then(reloadLive); }
+  });
+  $('files').addEventListener('change',function(){
+    var files=[].slice.call(this.files); this.value=''; var done=0;
+    (function next(){
+      if(!files.length){ $('i-status').textContent=done?'Added '+done+(done===1?' painting.':' paintings.'):''; AFCA.api('/api/me').then(function(j){drawThumbs(j.images);reloadLive()}); return }
+      var f=files.shift(); $('i-status').textContent='Uploading '+f.name+'…';
+      AFCA.upload(f).then(function(){done++;next()}).catch(function(x){$('i-status').textContent=x.message;files=[];});
+    })();
+  });
+
+  ['subjects','surfaces','mediums'].forEach(function(g){$(g).addEventListener('click',function(e){var b=e.target.closest('button');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')})});
+  $('mode').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+  $('prof').addEventListener('submit',function(e){
+    e.preventDefault(); var err=$('p-err'); err.hidden=true;
+    if(!picked('subjects').length){err.textContent='Choose at least one thing you paint.';err.hidden=false;return}
+    var d={price_mode:mode(),subjects:picked('subjects'),surfaces:picked('surfaces'),mediums:picked('mediums'),rush:$('rush').checked,extra:$('extra').value};
+    ['name','city','bio','instagram','tiktok','facebook','website','rate','p_small','p_med','p_large','turn'].forEach(function(k){d[k]=$(k).value});
+    $('save').disabled=true; $('p-status').textContent='Saving…';
+    AFCA.api('/api/profile',{method:'PUT',body:d}).then(function(j){me.artist=j.artist;$('p-status').textContent='Saved. Your live page is updated.';$('view').href='/a/'+j.artist.slug;drawShare(j.artist);reloadLive()})
+      .catch(function(x){err.textContent=x.message;err.hidden=false;$('p-status').textContent=''}).finally(function(){$('save').disabled=false});
+  });
+
+  $('login-f').addEventListener('submit',function(e){
+    e.preventDefault(); var err=$('l-err'); err.hidden=true;
+    AFCA.api('/api/auth/login',{method:'POST',body:{email:$('l-email').value,password:$('l-pw').value}}).then(load).catch(function(x){err.textContent=x.message;err.hidden=false});
+  });
+  $('logout').onclick=function(){AFCA.api('/api/auth/logout',{method:'POST',body:{}}).finally(function(){location.reload()})};
+  load();
+})();
+</script>
+<script src="site.js"></script>
+</body>
+</html>

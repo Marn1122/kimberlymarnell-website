@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artists · Admin · Artists for Commission</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+<header class="gnav" id="top"><div class="gin">
+<a class="brand" href="index.html" style="opacity:1">Artists <span>for</span> Commission</a>
+<nav class="links" aria-label="Main"><a href="index.html">Home</a><a href="artists.html">Find an artist</a><a href="account.html">My page</a><a class="pill" href="admin.html" aria-current="page">Admin</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-label="Open menu">Menu</button>
+</div></header>
+<main class="wrap acct">
+  <div class="bar" style="justify-content:space-between">
+    <div><h1>Your <span class="serif">artists.</span></h1><p class="muted" id="sum" style="margin-top:6px">Loading…</p></div>
+    <button class="btn line" type="button" id="all-seen" hidden>Mark all as viewed</button>
+  </div>
+  <p class="err" id="err" hidden></p>
+  <div class="alist" id="list"></div>
+  <div class="card" id="reset-box" hidden style="margin-top:20px"><b>Password reset link</b><p class="muted" style="font-size:14px">Send this to the artist. It works once, for 3 days.</p><input class="in" id="reset-link" readonly></div>
+</main>
+<script src="afc-account.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
+  function load(){
+    AFCA.api('/api/admin/artists').then(function(j){
+      var A=j.artists, nnew=A.filter(function(a){return !a.seen}).length;
+      $('sum').textContent=A.length+' artist'+(A.length===1?'':'s')+(nnew?' · '+nnew+' new':'')+' · '+A.filter(function(a){return !a.hidden}).length+' public';
+      $('all-seen').hidden=!nnew;
+      $('list').innerHTML=A.length?A.map(function(a){
+        return '<div class="arow" data-id="'+a.id+'">'+(a.cover?'<img src="'+a.cover+'" alt="">':'<div class="ph"></div>')+
+          '<div><b>'+esc(a.name)+'</b>'+(a.seen?'':'<span class="badge-new">New</span>')+(a.hidden?' <span class="muted">(hidden)</span>':'')+
+          '<br><span class="muted" style="font-size:14px">'+esc(a.email)+' · '+esc(a.city||'no city')+' · '+a.nimg+' paintings · '+a.ninq+' requests · joined '+new Date(a.created).toLocaleDateString()+'</span>'+
+          '<br><span class="muted" style="font-size:14px">'+esc(a.subjects.concat(a.surfaces).join(', '))+'</span></div>'+
+          '<div class="acts"><a class="btn small" href="/a/'+esc(a.slug)+'" target="_blank" rel="noopener" data-view>View page ↗</a>'+
+          '<button class="btn small line" type="button" data-hide="'+(a.hidden?0:1)+'">'+(a.hidden?'Show':'Hide')+'</button>'+
+          '<button class="btn small line" type="button" data-reset>Reset password</button></div></div>';
+      }).join(''):'<p class="muted">No artists have signed up yet. When one does, they show up here with a "New" badge.</p>';
+    }).catch(function(e){ if(e.status===401){location.href='account.html';return} $('err').textContent=e.message;$('err').hidden=false;$('sum').textContent=''; });
+  }
+  $('list').addEventListener('click',function(e){
+    var row=e.target.closest('.arow'); if(!row) return; var id=+row.dataset.id;
+    if(e.target.closest('[data-view]')) { AFCA.api('/api/admin/seen',{method:'POST',body:{id:id}}).then(function(){setTimeout(load,400)}); return; }
+    var b=e.target.closest('button'); if(!b) return;
+    if(b.hasAttribute('data-hide')){ var h=b.dataset.hide==='1'; if(h&&!confirm('Hide this artist\'s page from the public?')) return;
+      AFCA.api('/api/admin/hide',{method:'POST',body:{id:id,hidden:h}}).then(load); }
+    if(b.hasAttribute('data-reset')) AFCA.api('/api/admin/reset',{method:'POST',body:{id:id}}).then(function(j){$('reset-box').hidden=false;$('reset-link').value=j.link;$('reset-link').select();$('reset-box').scrollIntoView({block:'center'})});
+  });
+  $('all-seen').onclick=function(){AFCA.api('/api/admin/seen',{method:'POST',body:{}}).then(load)};
+  load();
+})();
+</script>
+<script src="site.js"></script>
+</body>
+</html>

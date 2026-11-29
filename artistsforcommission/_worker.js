@@ -1,0 +1,420 @@
+/* Artists for Commission: artist accounts.
+   Cloudflare Pages "advanced mode" worker. Everything that is not handled here is
+   served from the static site (env.ASSETS), so all existing pages keep working.
+
+   Bindings (Cloudflare → Pages → artistsforcommission → Settings → Bindings):
+     DB      D1 database "afc-db"          (required)
+     MAILER  service binding to a Worker   (optional; sends notification emails)
+
+   Data never trusted from the browser: prices are only display values chosen by the
+   artist for their own page; no payments are taken here. */
+
+const SITE = 'https://www.artistsforcommission.com';
+const ADMINS = ['kimberlysartandphotography@gmail.com', 'kimberlymarnell@gmail.com', 'studio@kimberlymarnell.com'];
+const NOTIFY_TO = 'kimberlysartandphotography@gmail.com';
+const PBKDF2_ITER = 60000;
+const SESSION_DAYS = 30;
+const MAX_IMAGES = 12;
+const MAX_IMAGE_BYTES = 1900000;
+
+const SUBJECTS = ['Person', 'Pet', 'House', 'Something else'];
+const SURFACES = ['Glass', 'Mugs & glassware', 'Needlepoint canvas'];
+const MEDIUMS = ['Oil', 'Acrylic', 'Watercolor', 'Gouache', 'Pastel', 'Charcoal & pencil', 'Digital'];
+const TURNS = ['1–2 weeks', '2–4 weeks', '4–6 weeks', '6–8 weeks', '8+ weeks'];
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, pw_salt TEXT NOT NULL, created INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS artists (id INTEGER PRIMARY KEY, user_id INTEGER UNIQUE NOT NULL, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, city TEXT DEFAULT '', bio TEXT DEFAULT '',
+     link TEXT DEFAULT '', instagram TEXT DEFAULT '', facebook TEXT DEFAULT '', tiktok TEXT DEFAULT '', website TEXT DEFAULT '',
+     subjects TEXT DEFAULT '[]', surfaces TEXT DEFAULT '[]', mediums TEXT DEFAULT '[]',
+     price_mode TEXT DEFAULT 'sqin', rate REAL DEFAULT 0, extra REAL DEFAULT 0.25, p_small REAL DEFAULT 0, p_med REAL DEFAULT 0, p_large REAL DEFAULT 0,
+     turn TEXT DEFAULT '2–4 weeks', rush INTEGER DEFAULT 1, hidden INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS images (id INTEGER PRIMARY KEY, artist_id INTEGER NOT NULL, pos INTEGER DEFAULT 0, mime TEXT NOT NULL, w INTEGER DEFAULT 0, h INTEGER DEFAULT 0, data BLOB NOT NULL, created INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS images_artist ON images(artist_id, pos)`,
+  `CREATE TABLE IF NOT EXISTS inquiries (id INTEGER PRIMARY KEY, artist_id INTEGER NOT NULL, name TEXT, email TEXT, subject TEXT, size TEXT, message TEXT, created INTEGER NOT NULL, read INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS resets (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS attempts (k TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS attempts_k ON attempts(k, t)`
+];
+let schemaReady = false;
+async function ensureSchema(env) {
+  if (schemaReady) return;
+  await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s)));
+  schemaReady = true;
+}
+
+/* ---------- helpers ---------- */
+const enc = new TextEncoder();
+const now = () => Date.now();
+function b64(buf) { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+function rand(n = 32) { const a = new Uint8Array(n); crypto.getRandomValues(a); return b64(a).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' })[c]); }
+async function sha256(s) { return b64(await crypto.subtle.digest('SHA-256', enc.encode(s))); }
+async function pbkdf2(pw, salt) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: PBKDF2_ITER }, key, 256));
+}
+function same(a, b) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function json(data, status = 200, headers = {}) { return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } }); }
+const bad = (msg, status = 400) => json({ error: msg }, status);
+const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+const list = (v, allowed) => Array.isArray(v) ? [...new Set(v.filter(x => allowed.includes(x)))] : [];
+const num = (v, lo, hi) => { const n = parseFloat(v); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : 0; };
+const validEmail = e => /^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$/.test(e);
+function slugify(s) { return String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'artist'; }
+function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+function handle(v) { return str(v, 80).replace(/^https?:\/\/(www\.)?(instagram|tiktok|facebook)\.com\//i, '').replace(/^@/, '').replace(/[^A-Za-z0-9._-]/g, ''); }
+function safeUrl(v) { v = str(v, 200); if (!v) return ''; if (!/^https?:\/\//i.test(v)) v = 'https://' + v; try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; } }
+
+function cookie(req, name) { const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|; )' + name + '=([^;]+)')); return m ? m[1] : ''; }
+function setSession(token) { return `afc_s=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`; }
+const clearSession = 'afc_s=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+
+async function currentUser(req, env) {
+  const t = cookie(req, 'afc_s'); if (!t) return null;
+  const row = await env.DB.prepare('SELECT u.id, u.email FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?').bind(await sha256(t), now()).first();
+  return row ? { id: row.id, email: row.email, admin: ADMINS.includes(row.email) } : null;
+}
+async function newSession(env, userId) {
+  const t = rand(32);
+  await env.DB.prepare('INSERT INTO sessions (token_hash,user_id,expires) VALUES (?,?,?)').bind(await sha256(t), userId, now() + SESSION_DAYS * 86400000).run();
+  return t;
+}
+async function limited(env, key, max, minutes) {
+  const since = now() - minutes * 60000;
+  const r = await env.DB.prepare('SELECT COUNT(*) n FROM attempts WHERE k=? AND t>?').bind(key, since).first();
+  await env.DB.prepare('INSERT INTO attempts (k,t) VALUES (?,?)').bind(key, now()).run();
+  if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM attempts WHERE t<?').bind(now() - 86400000).run();
+  return (r && r.n) >= max;
+}
+async function notify(env, ctx, subject, text, to = NOTIFY_TO) {
+  if (!env.MAILER) return;
+  const p = env.MAILER.fetch('https://mailer/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to, subject, text }) }).catch(() => {});
+  ctx.waitUntil(p);
+}
+
+function parse(row) {
+  if (!row) return null;
+  const a = { ...row };
+  for (const k of ['subjects', 'surfaces', 'mediums']) { try { a[k] = JSON.parse(a[k] || '[]'); } catch (e) { a[k] = []; } }
+  a.rush = !!a.rush; a.hidden = !!a.hidden; a.seen = !!a.seen;
+  a.from = a.price_mode === 'flat' ? (a.p_small || 0) : (a.rate || 0) * 80;
+  a.url = SITE + '/a/' + a.slug;
+  return a;
+}
+async function artistFor(env, userId) { return parse(await env.DB.prepare('SELECT * FROM artists WHERE user_id=?').bind(userId).first()); }
+async function imagesFor(env, artistId) {
+  const r = await env.DB.prepare('SELECT id,w,h FROM images WHERE artist_id=? ORDER BY pos, id').bind(artistId).all();
+  return (r.results || []).map(i => ({ id: i.id, w: i.w, h: i.h, src: '/i/' + i.id }));
+}
+async function uniqueSlug(env, name, selfId) {
+  const base = slugify(name); let s = base, n = 1;
+  if (base === 'kimberly-marnell') s = base + '-2';
+  while (await env.DB.prepare('SELECT id FROM artists WHERE slug=? AND id!=?').bind(s, selfId || 0).first()) s = base + '-' + (++n);
+  return s;
+}
+
+function cleanProfile(b) {
+  const mode = b.price_mode === 'flat' ? 'flat' : 'sqin';
+  return {
+    name: str(b.name, 80), city: str(b.city, 80), bio: str(b.bio, 400),
+    instagram: handle(b.instagram), facebook: handle(b.facebook), tiktok: handle(b.tiktok), website: safeUrl(b.website),
+    subjects: list(b.subjects, SUBJECTS), surfaces: list(b.surfaces, SURFACES), mediums: list(b.mediums, MEDIUMS),
+    price_mode: mode, rate: num(b.rate, 0, 100), extra: [0, 0.15, 0.25, 0.5].includes(+b.extra) ? +b.extra : 0.25,
+    p_small: num(b.p_small, 0, 100000), p_med: num(b.p_med, 0, 100000), p_large: num(b.p_large, 0, 100000),
+    turn: TURNS.includes(b.turn) ? b.turn : '2–4 weeks', rush: b.rush ? 1 : 0
+  };
+}
+async function saveProfile(env, artistId, p) {
+  await env.DB.prepare(`UPDATE artists SET name=?,city=?,bio=?,instagram=?,facebook=?,tiktok=?,website=?,subjects=?,surfaces=?,mediums=?,price_mode=?,rate=?,extra=?,p_small=?,p_med=?,p_large=?,turn=?,rush=?,updated=? WHERE id=?`)
+    .bind(p.name, p.city, p.bio, p.instagram, p.facebook, p.tiktok, p.website, JSON.stringify(p.subjects), JSON.stringify(p.surfaces), JSON.stringify(p.mediums),
+      p.price_mode, p.rate, p.extra, p.p_small, p.p_med, p.p_large, p.turn, p.rush, now(), artistId).run();
+}
+
+/* ---------- API ---------- */
+async function api(req, env, ctx, url) {
+  const path = url.pathname, method = req.method;
+  if (method !== 'GET' && method !== 'HEAD') {
+    // CSRF guard: only our own pages send this header; browsers can't add it cross-site without CORS.
+    if (req.headers.get('x-afc') !== '1') return bad('Bad request', 403);
+  }
+  const body = async () => { try { return await req.json(); } catch (e) { return {}; } };
+  const ip = req.headers.get('cf-connecting-ip') || 'x';
+
+  if (path === '/api/auth/signup' && method === 'POST') {
+    const b = await body(); const email = str(b.email, 254).toLowerCase(), pw = String(b.password || '');
+    if (!validEmail(email)) return bad('Please enter a valid email address.');
+    if (pw.length < 8) return bad('Please choose a password with at least 8 characters.');
+    const name = str(b.name, 80); if (name.length < 2) return bad('Please add your name or studio name.');
+    if (await limited(env, 'signup:' + ip, 8, 60)) return bad('Too many sign-ups from this connection. Please try again later.', 429);
+    if (await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first()) return bad('There is already an account with that email. Please log in instead.', 409);
+    const salt = rand(16), hash = await pbkdf2(pw, salt), t = now();
+    const u = await env.DB.prepare('INSERT INTO users (email,pw_hash,pw_salt,created) VALUES (?,?,?,?) RETURNING id').bind(email, hash, salt, t).first();
+    const p = cleanProfile({ ...b, name });
+    const slug = await uniqueSlug(env, name);
+    const a = await env.DB.prepare('INSERT INTO artists (user_id,slug,name,created,updated) VALUES (?,?,?,?,?) RETURNING id').bind(u.id, slug, name, t, t).first();
+    await saveProfile(env, a.id, p);
+    const token = await newSession(env, u.id);
+    notify(env, ctx, 'New artist on Artists for Commission: ' + name,
+      `${name} just signed up and their page is live.\n\nView their page: ${SITE}/a/${slug}\nReview all artists: ${SITE}/admin.html\n\nEmail: ${email}\nCity: ${p.city || '-'}\nPaints: ${p.subjects.join(', ') || '-'}`);
+    return json({ ok: true, slug, url: SITE + '/a/' + slug }, 200, { 'set-cookie': setSession(token) });
+  }
+
+  if (path === '/api/auth/login' && method === 'POST') {
+    const b = await body(); const email = str(b.email, 254).toLowerCase(), pw = String(b.password || '');
+    if (await limited(env, 'login:' + email, 10, 15) || await limited(env, 'loginip:' + ip, 30, 15)) return bad('Too many tries. Please wait 15 minutes and try again.', 429);
+    const u = await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
+    if (!u || !same(await pbkdf2(pw, u.pw_salt), u.pw_hash)) return bad('That email and password don\u2019t match.', 401);
+    const token = await newSession(env, u.id);
+    return json({ ok: true }, 200, { 'set-cookie': setSession(token) });
+  }
+
+  if (path === '/api/auth/logout' && method === 'POST') {
+    const t = cookie(req, 'afc_s'); if (t) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(t)).run();
+    return json({ ok: true }, 200, { 'set-cookie': clearSession });
+  }
+
+  if (path === '/api/auth/reset' && method === 'POST') {
+    const b = await body(); const pw = String(b.password || '');
+    if (pw.length < 8) return bad('Please choose a password with at least 8 characters.');
+    const r = await env.DB.prepare('SELECT * FROM resets WHERE token_hash=? AND expires>?').bind(await sha256(String(b.token || '')), now()).first();
+    if (!r) return bad('This reset link has expired. Please ask for a new one.', 410);
+    const salt = rand(16);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=? WHERE id=?').bind(await pbkdf2(pw, salt), salt, r.user_id),
+      env.DB.prepare('DELETE FROM resets WHERE user_id=?').bind(r.user_id),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(r.user_id)
+    ]);
+    const token = await newSession(env, r.user_id);
+    return json({ ok: true }, 200, { 'set-cookie': setSession(token) });
+  }
+
+  if (path === '/api/inquiry' && method === 'POST') {
+    const b = await body();
+    const a = parse(await env.DB.prepare('SELECT * FROM artists WHERE slug=? AND hidden=0').bind(str(b.slug, 60)).first());
+    if (!a) return bad('Artist not found.', 404);
+    const email = str(b.email, 254), name = str(b.name, 80), message = str(b.message, 2000);
+    if (!validEmail(email)) return bad('Please enter a valid email address.');
+    if (!name || message.length < 5) return bad('Please add your name and a short message.');
+    if (await limited(env, 'inq:' + ip, 10, 60)) return bad('Too many messages. Please try again later.', 429);
+    await env.DB.prepare('INSERT INTO inquiries (artist_id,name,email,subject,size,message,created) VALUES (?,?,?,?,?,?,?)')
+      .bind(a.id, name, email, str(b.subject, 40), str(b.size, 20), message, now()).run();
+    const owner = await env.DB.prepare('SELECT email FROM users WHERE id=?').bind(a.user_id).first();
+    const text = `New commission request for ${a.name}\n\nFrom: ${name} <${email}>\nWhat: ${str(b.subject, 40) || '-'}  Size: ${str(b.size, 20) || '-'}\n\n${message}\n\nReply to ${email}, or see all requests: ${SITE}/account.html`;
+    if (owner) notify(env, ctx, 'Commission request from ' + name, text, owner.email);
+    notify(env, ctx, `[AFC] Request for ${a.name} from ${name}`, text);
+    return json({ ok: true });
+  }
+
+  if (path === '/api/artists' && method === 'GET') {
+    const r = await env.DB.prepare('SELECT * FROM artists WHERE hidden=0 ORDER BY created DESC LIMIT 200').all();
+    const out = [];
+    for (const row of r.results || []) {
+      const a = parse(row);
+      const im = await env.DB.prepare('SELECT id FROM images WHERE artist_id=? ORDER BY pos, id LIMIT 3').bind(a.id).all();
+      if (!(im.results || []).length) continue;
+      out.push({ slug: a.slug, name: a.name, city: a.city, bio: a.bio, subjects: a.subjects, surfaces: a.surfaces, mediums: a.mediums, from: a.from, page: '/a/' + a.slug, images: im.results.map(i => '/i/' + i.id) });
+    }
+    return json({ artists: out }, 200, { 'cache-control': 'public, max-age=60' });
+  }
+
+  // ---- everything below needs a signed-in user ----
+  const user = await currentUser(req, env);
+  if (!user) return bad('Please log in.', 401);
+
+  if (path === '/api/me' && method === 'GET') {
+    const a = await artistFor(env, user.id);
+    const images = a ? await imagesFor(env, a.id) : [];
+    const inq = a ? (await env.DB.prepare('SELECT id,name,email,subject,size,message,created,read FROM inquiries WHERE artist_id=? ORDER BY created DESC LIMIT 100').bind(a.id).all()).results : [];
+    return json({ email: user.email, admin: user.admin, artist: a, images, inquiries: inq || [] });
+  }
+
+  if (path === '/api/profile' && method === 'PUT') {
+    const a = await artistFor(env, user.id); if (!a) return bad('No artist page found.', 404);
+    const p = cleanProfile(await body());
+    if (p.name.length < 2) return bad('Please add your name or studio name.');
+    await saveProfile(env, a.id, p);
+    if (p.name !== a.name && !(await env.DB.prepare('SELECT COUNT(*) n FROM images WHERE artist_id=?').bind(a.id).first()).n) {
+      await env.DB.prepare('UPDATE artists SET slug=? WHERE id=?').bind(await uniqueSlug(env, p.name, a.id), a.id).run();
+    }
+    return json({ ok: true, artist: await artistFor(env, user.id) });
+  }
+
+  if (path === '/api/images' && method === 'POST') {
+    const a = await artistFor(env, user.id); if (!a) return bad('No artist page found.', 404);
+    const n = (await env.DB.prepare('SELECT COUNT(*) n FROM images WHERE artist_id=?').bind(a.id).first()).n;
+    if (n >= MAX_IMAGES) return bad(`You can show up to ${MAX_IMAGES} images. Remove one first.`);
+    const buf = new Uint8Array(await req.arrayBuffer());
+    if (!buf.length || buf.length > MAX_IMAGE_BYTES) return bad('That image is too large. Please try a smaller one.');
+    const jpg = buf[0] === 0xff && buf[1] === 0xd8, png = buf[0] === 0x89 && buf[1] === 0x50, webp = buf[8] === 0x57 && buf[9] === 0x45;
+    if (!jpg && !png && !webp) return bad('Please upload a JPG, PNG or WebP image.');
+    const w = parseInt(url.searchParams.get('w'), 10) || 0, h = parseInt(url.searchParams.get('h'), 10) || 0;
+    const r = await env.DB.prepare('INSERT INTO images (artist_id,pos,mime,w,h,data,created) VALUES (?,?,?,?,?,?,?) RETURNING id')
+      .bind(a.id, n, jpg ? 'image/jpeg' : png ? 'image/png' : 'image/webp', w, h, buf, now()).first();
+    await env.DB.prepare('UPDATE artists SET updated=? WHERE id=?').bind(now(), a.id).run();
+    return json({ ok: true, id: r.id, src: '/i/' + r.id });
+  }
+
+  let m = path.match(/^\/api\/images\/(\d+)$/);
+  if (m && method === 'DELETE') {
+    const a = await artistFor(env, user.id); if (!a) return bad('No artist page found.', 404);
+    await env.DB.prepare('DELETE FROM images WHERE id=? AND artist_id=?').bind(+m[1], a.id).run();
+    return json({ ok: true });
+  }
+
+  if (path === '/api/images/order' && method === 'POST') {
+    const a = await artistFor(env, user.id); if (!a) return bad('No artist page found.', 404);
+    const ids = ((await body()).ids || []).map(Number).filter(Boolean).slice(0, MAX_IMAGES);
+    await env.DB.batch(ids.map((id, i) => env.DB.prepare('UPDATE images SET pos=? WHERE id=? AND artist_id=?').bind(i, id, a.id)));
+    return json({ ok: true });
+  }
+
+  if (path === '/api/inquiries/read' && method === 'POST') {
+    const a = await artistFor(env, user.id); if (!a) return bad('No artist page found.', 404);
+    await env.DB.prepare('UPDATE inquiries SET read=1 WHERE artist_id=?').bind(a.id).run();
+    return json({ ok: true });
+  }
+
+  // ---- admin (Kimberly) ----
+  if (path.startsWith('/api/admin/')) {
+    if (!user.admin) return bad('Not allowed.', 403);
+    if (path === '/api/admin/artists' && method === 'GET') {
+      const r = await env.DB.prepare(`SELECT a.*, u.email, (SELECT COUNT(*) FROM images i WHERE i.artist_id=a.id) nimg,
+        (SELECT COUNT(*) FROM inquiries q WHERE q.artist_id=a.id) ninq, (SELECT id FROM images i WHERE i.artist_id=a.id ORDER BY pos,id LIMIT 1) cover
+        FROM artists a JOIN users u ON u.id=a.user_id ORDER BY a.created DESC`).all();
+      return json({ artists: (r.results || []).map(x => ({ ...parse(x), email: x.email, nimg: x.nimg, ninq: x.ninq, cover: x.cover ? '/i/' + x.cover : '' })) });
+    }
+    const b = await body(); const id = parseInt(b.id, 10);
+    if (path === '/api/admin/seen' && method === 'POST') { await env.DB.prepare(id ? 'UPDATE artists SET seen=1 WHERE id=?' : 'UPDATE artists SET seen=1').bind(...(id ? [id] : [])).run(); return json({ ok: true }); }
+    if (path === '/api/admin/hide' && method === 'POST') { await env.DB.prepare('UPDATE artists SET hidden=?, seen=1 WHERE id=?').bind(b.hidden ? 1 : 0, id).run(); return json({ ok: true }); }
+    if (path === '/api/admin/reset' && method === 'POST') {
+      const a = await env.DB.prepare('SELECT user_id FROM artists WHERE id=?').bind(id).first(); if (!a) return bad('Not found', 404);
+      const t = rand(32);
+      await env.DB.prepare('INSERT INTO resets (token_hash,user_id,expires) VALUES (?,?,?)').bind(await sha256(t), a.user_id, now() + 3 * 86400000).run();
+      return json({ ok: true, link: SITE + '/reset.html#' + t });
+    }
+  }
+  return bad('Not found', 404);
+}
+
+/* ---------- public artist page /a/<slug> ---------- */
+async function artistPage(req, env, slug) {
+  const a = parse(await env.DB.prepare('SELECT * FROM artists WHERE slug=?').bind(slug).first());
+  const viewer = await currentUser(req, env);
+  const own = viewer && a && viewer.id === a.user_id;
+  if (!a || (a.hidden && !own && !(viewer && viewer.admin))) return null;
+  const imgs = await imagesFor(env, a.id);
+  const cover = imgs[0] ? SITE + imgs[0].src : SITE + '/img/golden-hour.jpg';
+  const title = `${a.name} · Commission a painting · Artists for Commission`;
+  const desc = (a.bio || `Commission a hand-painted portrait from ${a.name}${a.city ? ' in ' + a.city : ''}.`).slice(0, 200);
+  const url = SITE + '/a/' + a.slug;
+  const what = a.subjects.concat(a.surfaces.map(s => 'On ' + s.toLowerCase()));
+  const prices = a.price_mode === 'flat'
+    ? [['8 × 10 in', a.p_small], ['16 × 20 in', a.p_med], ['24 × 36 in', a.p_large]].filter(p => p[1] > 0)
+    : (a.rate > 0 ? [['8 × 10 in', a.rate * 80], ['16 × 20 in', a.rate * 320], ['24 × 36 in', a.rate * 864]] : []);
+  const socials = [
+    a.instagram && ['Instagram', 'https://www.instagram.com/' + a.instagram],
+    a.tiktok && ['TikTok', 'https://www.tiktok.com/@' + a.tiktok],
+    a.facebook && ['Facebook', 'https://www.facebook.com/' + a.facebook],
+    a.website && ['Website', a.website]
+  ].filter(Boolean);
+  const u = encodeURIComponent(url), t = encodeURIComponent(`Commission a painting from ${a.name}`), im = encodeURIComponent(cover);
+  const ld = { '@context': 'https://schema.org', '@type': 'Person', name: a.name, url, image: cover, jobTitle: 'Artist', description: desc, address: a.city || undefined, sameAs: socials.map(s => s[1]) };
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="profile"><meta property="og:title" content="${esc(a.name)} · Artists for Commission"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(cover)}"><meta name="twitter:card" content="summary_large_image">
+${a.hidden ? '<meta name="robots" content="noindex">' : ''}
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/account.css">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script></head><body>
+<header class="gnav" id="top"><div class="gin"><a class="brand" href="/" style="opacity:1">Artists <span>for</span> Commission</a>
+<nav class="links" aria-label="Main"><a href="/">Home</a><a href="/artists.html" aria-current="page">Find an artist</a><a href="/for-artists.html">For artists</a><a class="pill" href="/join.html">Join as an artist</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-label="Open menu">Menu</button></div></header>
+${own ? `<div class="ownbar"><div class="wrap"><span>${a.hidden ? 'Your page is hidden from the public.' : 'This is your live page, exactly as visitors see it.'}</span><a class="btn small" href="/account.html">Edit my page</a></div></div>` : ''}
+<main>
+<section class="hero" style="padding-bottom:clamp(40px,6vw,70px)"><div class="wrap">
+  <h1 class="display" style="margin-top:6px">${esc(a.name)}</h1>
+  <p class="lead">${esc(a.bio)}</p>
+  <p class="muted" style="margin-top:10px">${esc([a.city, a.mediums.join(', ')].filter(Boolean).join(' · '))}</p>
+  <div class="tags" style="margin-top:16px">${what.map(w => `<span class="tag">${esc(w)}</span>`).join('')}</div>
+  <div class="actions"><a class="btn" href="#request">Request a commission</a><button class="btn line" type="button" data-share>Share this page</button></div>
+  ${socials.length ? `<p class="socials">${socials.map(s => `<a href="${esc(s[1])}" rel="noopener me" target="_blank">${esc(s[0])} ↗</a>`).join('')}</p>` : ''}
+</div></section>
+<section class="alt"><div class="wrap">
+  <div class="gal">${imgs.map((i, n) => `<figure><img src="${i.src}" alt="Painting ${n + 1} by ${esc(a.name)}" loading="${n < 2 ? 'eager' : 'lazy'}"${i.w ? ` width="${i.w}" height="${i.h}"` : ''}></figure>`).join('') || '<p class="muted">Paintings coming soon.</p>'}</div>
+</div></section>
+<section><div class="wrap two-col">
+  <div>
+    <h2 class="headline">Prices</h2>
+    ${prices.length ? `<div class="plist">${prices.map(p => `<div><span>${p[0]}</span><b>${money(p[1])}</b></div>`).join('')}</div>
+    <p class="muted" style="margin-top:12px">${a.price_mode === 'sqin' && a.extra ? `Each extra person or pet adds ${Math.round(a.extra * 100)}%. ` : ''}Usually finished in ${esc(a.turn)}.${a.rush ? ' Rush orders available.' : ''}</p>` : '<p class="muted">Ask for a quote.</p>'}
+  </div>
+  <div id="request">
+    <h2 class="headline">Request a commission</h2>
+    <form class="req" id="req" novalidate>
+      <input type="hidden" name="slug" value="${esc(a.slug)}">
+      <div class="two"><label>Your name<input class="in" name="name" autocomplete="name" required></label><label>Your email<input class="in" name="email" type="email" autocomplete="email" required></label></div>
+      <div class="two"><label>What to paint<select class="in" name="subject">${(what.length ? what : ['Something else']).map(w => `<option>${esc(w)}</option>`).join('')}</select></label>
+      <label>Size<select class="in" name="size"><option>Not sure yet</option><option>8 × 10 in</option><option>11 × 14 in</option><option>16 × 20 in</option><option>18 × 24 in</option><option>24 × 36 in</option></select></label></div>
+      <label>Tell ${esc(a.name.split(' ')[0])} about your idea<textarea class="in" name="message" rows="5" required placeholder="Who or what, the occasion, and when you need it."></textarea></label>
+      <p class="err" id="req-err" hidden></p>
+      <button class="btn" type="submit">Send request</button>
+      <p class="muted" style="font-size:14px">${esc(a.name)} replies by email. Nothing is charged until you agree on the details.</p>
+    </form>
+    <p class="ok" id="req-ok" hidden>Thank you! Your request was sent to ${esc(a.name)}. They'll reply to your email.</p>
+  </div>
+</div></section>
+<section class="alt"><div class="wrap center">
+  <h2 class="headline">Share ${esc(a.name)}'s work</h2>
+  <div class="share" data-url="${esc(url)}" data-title="${esc('Commission a painting from ' + a.name)}">
+    <button type="button" class="btn line small" data-share>Share…</button>
+    <a class="btn line small" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${u}">Facebook</a>
+    <a class="btn line small" target="_blank" rel="noopener" href="https://x.com/intent/post?url=${u}&text=${t}">X</a>
+    <a class="btn line small" target="_blank" rel="noopener" href="https://pinterest.com/pin/create/button/?url=${u}&media=${im}&description=${t}">Pinterest</a>
+    <a class="btn line small" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${u}">LinkedIn</a>
+    <a class="btn line small" target="_blank" rel="noopener" href="https://wa.me/?text=${t}%20${u}">WhatsApp</a>
+    <a class="btn line small" href="mailto:?subject=${t}&body=${u}">Email</a>
+    <button type="button" class="btn line small" data-copy>Copy link</button>
+  </div>
+  <p class="muted" style="font-size:14px;margin-top:10px">For Instagram and TikTok, copy the link and add it to your bio or story.</p>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap"><div class="partner"><span>© 2026 Artists for Commission · A Haven Art House studio</span><span><a href="/artists.html">Find more artists</a> · <a href="/join.html">Join as an artist</a></span></div></div></footer>
+<script src="/share.js"></script><script src="/site.js"></script>
+</body></html>`;
+}
+
+async function image(env, id) {
+  const r = await env.DB.prepare('SELECT mime, data FROM images WHERE id=?').bind(id).first();
+  if (!r) return new Response('Not found', { status: 404 });
+  return new Response(new Uint8Array(r.data), { headers: { 'content-type': r.mime, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const p = url.pathname;
+    const dynamic = p.startsWith('/api/') || p.startsWith('/a/') || p.startsWith('/i/');
+    if (!dynamic) return env.ASSETS.fetch(req);
+    if (!env.DB) return json({ error: 'Accounts are not set up yet.' }, 503);
+    try {
+      await ensureSchema(env);
+      if (p.startsWith('/api/')) return await api(req, env, ctx, url);
+      let m = p.match(/^\/i\/(\d+)$/);
+      if (m) return await image(env, +m[1]);
+      m = p.match(/^\/a\/([a-z0-9-]{1,60})\/?$/);
+      if (m) {
+        const html = await artistPage(req, env, m[1]);
+        if (html) return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+      }
+      return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
+    } catch (e) {
+      console.error(e && e.stack || e);
+      return json({ error: 'Something went wrong. Please try again.' }, 500);
+    }
+  }
+};
