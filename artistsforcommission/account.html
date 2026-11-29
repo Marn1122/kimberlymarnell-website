@@ -86,6 +86,11 @@
           <label class="drop"><input type="file" id="files" accept="image/*" multiple hidden><b>Add paintings</b>Tap to choose photos</label>
           <p class="status" id="i-status"></p>
         </div>
+        <details class="card"><summary style="cursor:pointer;font-weight:600">Delete my account</summary>
+          <p class="muted" style="font-size:14px">This removes your page, paintings and requests for good.</p>
+          <label>Your password<input class="in" id="del-pw" type="password" autocomplete="current-password"></label>
+          <p class="err" id="del-err" hidden></p>
+          <button class="btn line" type="button" id="del" style="color:#d0342c">Delete my account</button></details>
       </div>
 
       <div>
@@ -175,6 +180,8 @@
     AFCA.api('/api/auth/login',{method:'POST',body:{email:$('l-email').value,password:$('l-pw').value}}).then(load).catch(function(x){err.textContent=x.message;err.hidden=false});
   });
   $('logout').onclick=function(){AFCA.api('/api/auth/logout',{method:'POST',body:{}}).finally(function(){location.reload()})};
+  $('del').onclick=function(){ if(!confirm('Delete your artist page and account for good?')) return;
+    AFCA.api('/api/account/delete',{method:'POST',body:{password:$('del-pw').value}}).then(function(){location.replace('index.html')}).catch(function(x){$('del-err').textContent=x.message;$('del-err').hidden=false}); };
   load();
 })();
 </script>

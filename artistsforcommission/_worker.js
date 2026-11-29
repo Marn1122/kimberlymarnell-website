@@ -270,6 +270,17 @@ async function api(req, env, ctx, url) {
     return json({ ok: true });
   }
 
+  if (path === '/api/account/delete' && method === 'POST') {
+    const b = await body();
+    const u = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(user.id).first();
+    if (!u || !same(await pbkdf2(String(b.password || ''), u.pw_salt), u.pw_hash)) return bad('That password is not right.', 401);
+    const a = await artistFor(env, user.id);
+    const q = [env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id), env.DB.prepare('DELETE FROM resets WHERE user_id=?').bind(user.id), env.DB.prepare('DELETE FROM users WHERE id=?').bind(user.id)];
+    if (a) q.unshift(env.DB.prepare('DELETE FROM images WHERE artist_id=?').bind(a.id), env.DB.prepare('DELETE FROM inquiries WHERE artist_id=?').bind(a.id), env.DB.prepare('DELETE FROM artists WHERE id=?').bind(a.id));
+    await env.DB.batch(q);
+    return json({ ok: true }, 200, { 'set-cookie': clearSession });
+  }
+
   if (path === '/api/inquiries/read' && method === 'POST') {
     const a = await artistFor(env, user.id); if (!a) return bad('No artist page found.', 404);
     await env.DB.prepare('UPDATE inquiries SET read=1 WHERE artist_id=?').bind(a.id).run();
@@ -288,6 +299,16 @@ async function api(req, env, ctx, url) {
     const b = await body(); const id = parseInt(b.id, 10);
     if (path === '/api/admin/seen' && method === 'POST') { await env.DB.prepare(id ? 'UPDATE artists SET seen=1 WHERE id=?' : 'UPDATE artists SET seen=1').bind(...(id ? [id] : [])).run(); return json({ ok: true }); }
     if (path === '/api/admin/hide' && method === 'POST') { await env.DB.prepare('UPDATE artists SET hidden=?, seen=1 WHERE id=?').bind(b.hidden ? 1 : 0, id).run(); return json({ ok: true }); }
+    if (path === '/api/admin/delete' && method === 'POST') {
+      const a = await env.DB.prepare('SELECT id, user_id FROM artists WHERE id=?').bind(id).first(); if (!a) return bad('Not found', 404);
+      if (a.user_id === user.id) return bad('You can\u2019t delete your own account here.');
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM images WHERE artist_id=?').bind(a.id), env.DB.prepare('DELETE FROM inquiries WHERE artist_id=?').bind(a.id),
+        env.DB.prepare('DELETE FROM artists WHERE id=?').bind(a.id), env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(a.user_id),
+        env.DB.prepare('DELETE FROM resets WHERE user_id=?').bind(a.user_id), env.DB.prepare('DELETE FROM users WHERE id=?').bind(a.user_id)
+      ]);
+      return json({ ok: true });
+    }
     if (path === '/api/admin/reset' && method === 'POST') {
       const a = await env.DB.prepare('SELECT user_id FROM artists WHERE id=?').bind(id).first(); if (!a) return bad('Not found', 404);
       const t = rand(32);

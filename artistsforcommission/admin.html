@@ -44,7 +44,7 @@
           '<br><span class="muted" style="font-size:14px">'+esc(a.subjects.concat(a.surfaces).join(', '))+'</span></div>'+
           '<div class="acts"><a class="btn small" href="/a/'+esc(a.slug)+'" target="_blank" rel="noopener" data-view>View page ↗</a>'+
           '<button class="btn small line" type="button" data-hide="'+(a.hidden?0:1)+'">'+(a.hidden?'Show':'Hide')+'</button>'+
-          '<button class="btn small line" type="button" data-reset>Reset password</button></div></div>';
+          '<button class="btn small line" type="button" data-reset>Reset password</button><button class="btn small line" type="button" data-del style="color:#d0342c">Delete</button></div></div>';
       }).join(''):'<p class="muted">No artists have signed up yet. When one does, they show up here with a "New" badge.</p>';
     }).catch(function(e){ if(e.status===401){location.href='account.html';return} $('err').textContent=e.message;$('err').hidden=false;$('sum').textContent=''; });
   }
@@ -54,6 +54,8 @@
     var b=e.target.closest('button'); if(!b) return;
     if(b.hasAttribute('data-hide')){ var h=b.dataset.hide==='1'; if(h&&!confirm('Hide this artist\'s page from the public?')) return;
       AFCA.api('/api/admin/hide',{method:'POST',body:{id:id,hidden:h}}).then(load); }
+    if(b.hasAttribute('data-del')){ if(!confirm('Permanently delete this artist, their paintings and requests? This cannot be undone.')) return;
+      AFCA.api('/api/admin/delete',{method:'POST',body:{id:id}}).then(load).catch(function(x){alert(x.message)}); }
     if(b.hasAttribute('data-reset')) AFCA.api('/api/admin/reset',{method:'POST',body:{id:id}}).then(function(j){$('reset-box').hidden=false;$('reset-link').value=j.link;$('reset-link').select();$('reset-box').scrollIntoView({block:'center'})});
   });
   $('all-seen').onclick=function(){AFCA.api('/api/admin/seen',{method:'POST',body:{}}).then(load)};
