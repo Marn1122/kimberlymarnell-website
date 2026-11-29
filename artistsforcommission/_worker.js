@@ -105,8 +105,8 @@ function parse(row) {
 }
 async function artistFor(env, userId) { return parse(await env.DB.prepare('SELECT * FROM artists WHERE user_id=?').bind(userId).first()); }
 async function imagesFor(env, artistId) {
-  const r = await env.DB.prepare('SELECT id,w,h FROM images WHERE artist_id=? ORDER BY pos, id').bind(artistId).all();
-  return (r.results || []).map(i => ({ id: i.id, w: i.w, h: i.h, src: '/i/' + i.id }));
+  const r = await env.DB.prepare('SELECT id,w,h,created FROM images WHERE artist_id=? ORDER BY pos, id').bind(artistId).all();
+  return (r.results || []).map(i => ({ id: i.id, w: i.w, h: i.h, src: '/i/' + i.id + '-' + i.created }));
 }
 async function uniqueSlug(env, name, selfId) {
   const base = slugify(name); let s = base, n = 1;
@@ -212,9 +212,9 @@ async function api(req, env, ctx, url) {
     const out = [];
     for (const row of r.results || []) {
       const a = parse(row);
-      const im = await env.DB.prepare('SELECT id FROM images WHERE artist_id=? ORDER BY pos, id LIMIT 3').bind(a.id).all();
+      const im = await env.DB.prepare('SELECT id, created FROM images WHERE artist_id=? ORDER BY pos, id LIMIT 3').bind(a.id).all();
       if (!(im.results || []).length) continue;
-      out.push({ slug: a.slug, name: a.name, city: a.city, bio: a.bio, subjects: a.subjects, surfaces: a.surfaces, mediums: a.mediums, from: a.from, page: '/a/' + a.slug, images: im.results.map(i => '/i/' + i.id) });
+      out.push({ slug: a.slug, name: a.name, city: a.city, bio: a.bio, subjects: a.subjects, surfaces: a.surfaces, mediums: a.mediums, from: a.from, page: '/a/' + a.slug, images: im.results.map(i => '/i/' + i.id + '-' + i.created) });
     }
     return json({ artists: out }, 200, { 'cache-control': 'public, max-age=60' });
   }
@@ -250,10 +250,11 @@ async function api(req, env, ctx, url) {
     const jpg = buf[0] === 0xff && buf[1] === 0xd8, png = buf[0] === 0x89 && buf[1] === 0x50, webp = buf[8] === 0x57 && buf[9] === 0x45;
     if (!jpg && !png && !webp) return bad('Please upload a JPG, PNG or WebP image.');
     const w = parseInt(url.searchParams.get('w'), 10) || 0, h = parseInt(url.searchParams.get('h'), 10) || 0;
+    const t = now();
     const r = await env.DB.prepare('INSERT INTO images (artist_id,pos,mime,w,h,data,created) VALUES (?,?,?,?,?,?,?) RETURNING id')
-      .bind(a.id, n, jpg ? 'image/jpeg' : png ? 'image/png' : 'image/webp', w, h, buf, now()).first();
+      .bind(a.id, n, jpg ? 'image/jpeg' : png ? 'image/png' : 'image/webp', w, h, buf, t).first();
     await env.DB.prepare('UPDATE artists SET updated=? WHERE id=?').bind(now(), a.id).run();
-    return json({ ok: true, id: r.id, src: '/i/' + r.id });
+    return json({ ok: true, id: r.id, src: '/i/' + r.id + '-' + t });
   }
 
   let m = path.match(/^\/api\/images\/(\d+)$/);
@@ -292,7 +293,7 @@ async function api(req, env, ctx, url) {
     if (!user.admin) return bad('Not allowed.', 403);
     if (path === '/api/admin/artists' && method === 'GET') {
       const r = await env.DB.prepare(`SELECT a.*, u.email, (SELECT COUNT(*) FROM images i WHERE i.artist_id=a.id) nimg,
-        (SELECT COUNT(*) FROM inquiries q WHERE q.artist_id=a.id) ninq, (SELECT id FROM images i WHERE i.artist_id=a.id ORDER BY pos,id LIMIT 1) cover
+        (SELECT COUNT(*) FROM inquiries q WHERE q.artist_id=a.id) ninq, (SELECT id || '-' || created FROM images i WHERE i.artist_id=a.id ORDER BY pos,id LIMIT 1) cover
         FROM artists a JOIN users u ON u.id=a.user_id ORDER BY a.created DESC`).all();
       return json({ artists: (r.results || []).map(x => ({ ...parse(x), email: x.email, nimg: x.nimg, ninq: x.ninq, cover: x.cover ? '/i/' + x.cover : '' })) });
     }
@@ -409,8 +410,8 @@ ${own ? `<div class="ownbar"><div class="wrap"><span>${a.hidden ? 'Your page is 
 </body></html>`;
 }
 
-async function image(env, id) {
-  const r = await env.DB.prepare('SELECT mime, data FROM images WHERE id=?').bind(id).first();
+async function image(env, id, created) {
+  const r = await env.DB.prepare('SELECT mime, data FROM images WHERE id=? AND created=?').bind(id, created).first();
   if (!r) return new Response('Not found', { status: 404 });
   return new Response(new Uint8Array(r.data), { headers: { 'content-type': r.mime, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
 }
@@ -425,8 +426,8 @@ export default {
     try {
       await ensureSchema(env);
       if (p.startsWith('/api/')) return await api(req, env, ctx, url);
-      let m = p.match(/^\/i\/(\d+)$/);
-      if (m) return await image(env, +m[1]);
+      let m = p.match(/^\/i\/(\d+)-(\d+)$/);
+      if (m) return await image(env, +m[1], +m[2]);
       m = p.match(/^\/a\/([a-z0-9-]{1,60})\/?$/);
       if (m) {
         const html = await artistPage(req, env, m[1]);
