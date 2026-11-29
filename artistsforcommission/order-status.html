@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your order · Artists for Commission</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+<header class="gnav" id="top"><div class="gin"><a class="brand" href="index.html" style="opacity:1">Artists <span>for</span> Commission</a>
+<nav class="links" aria-label="Main"><a href="index.html">Home</a><a href="artists.html">Find an artist</a></nav></div></header>
+<main class="wrap acct" style="max-width:620px">
+  <h1 id="h">Your <span class="serif">order.</span></h1>
+  <p class="lead" id="lead" style="margin-top:10px">Loading…</p>
+  <div class="card" id="box" hidden style="margin-top:24px">
+    <div class="quote" id="sum"></div>
+    <p class="err" id="err" hidden></p>
+    <button class="btn" type="button" id="pay" hidden>Pay the balance</button>
+    <p class="muted" style="font-size:14px" id="note"></p>
+  </div>
+  <p style="margin-top:22px"><a id="back" href="artists.html">‹ Back to the artist</a></p>
+</main>
+<script src="afc-account.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, P=new URLSearchParams(location.search), o=P.get('o')||'';
+  function m(c){return '$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2})}
+  function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
+  if(!o){$('lead').textContent='We could not find that order.';return}
+  fetch('/api/order/'+encodeURIComponent(o)+(P.get('s')?'?s='+encodeURIComponent(P.get('s')):''),{cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})}).then(function(j){
+    var who=j.artist?j.artist.name:'the artist'; if(j.artist) $('back').href='/a/'+j.artist.slug, $('back').textContent='‹ Back to '+j.artist.name;
+    $('box').hidden=false;
+    $('sum').innerHTML='<div class="row"><span>'+esc(j.label)+'</span><span>'+m(j.total)+'</span></div><div class="row"><span>Paid</span><span>'+m(j.paid)+'</span></div><div class="row due"><span>Balance</span><span>'+m(j.balance)+'</span></div>';
+    if(P.get('cancelled')&&j.status==='pending'){ $('h').innerHTML='Payment <span class="serif">cancelled.</span>'; $('lead').textContent='Nothing was charged. You can go back and try again whenever you’re ready.'; return; }
+    if(j.status==='pending'){ $('lead').textContent='We haven’t received payment for this order yet. If you just paid, refresh this page in a minute.'; return; }
+    if(j.status==='paid'){ $('h').innerHTML='Thank <span class="serif">you!</span>'; $('lead').textContent='Your order with '+who+' is paid in full.'; $('note').textContent='Stripe emails you a receipt. '+who+' will be in touch by email.'; return; }
+    $('h').innerHTML='You’re <span class="serif">booked!</span>';
+    $('lead').textContent='Your deposit is paid and your spot with '+who+' is reserved. Please email them your reference photos.';
+    $('note').textContent='Keep this page. When your painting is finished and you’ve approved it, come back here to pay the balance.';
+    $('pay').hidden=false; $('pay').textContent='Pay the balance of '+m(j.balance);
+    $('pay').onclick=function(){ $('pay').disabled=true; AFCA.api('/api/order/'+encodeURIComponent(o)+'/balance',{method:'POST',body:{}}).then(function(r){location.href=r.url}).catch(function(x){$('err').textContent=x.message;$('err').hidden=false;$('pay').disabled=false}); };
+  }).catch(function(x){ $('lead').textContent=x.message||'We could not find that order.'; });
+})();
+</script>
+</body>
+</html>

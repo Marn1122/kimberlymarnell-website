@@ -40,7 +40,7 @@
       $('list').innerHTML=A.length?A.map(function(a){
         return '<div class="arow" data-id="'+a.id+'">'+(a.cover?'<img src="'+a.cover+'" alt="">':'<div class="ph"></div>')+
           '<div><b>'+esc(a.name)+'</b>'+(a.seen?'':'<span class="badge-new">New</span>')+(a.hidden?' <span class="muted">(hidden)</span>':'')+
-          '<br><span class="muted" style="font-size:14px">'+esc(a.email)+' · '+esc(a.city||'no city')+' · '+a.nimg+' paintings · '+a.ninq+' requests · joined '+new Date(a.created).toLocaleDateString()+'</span>'+
+          '<br><span class="muted" style="font-size:14px">'+esc(a.email)+' · '+esc(a.city||'no city')+' · '+a.nimg+' paintings · '+a.ninq+' requests · '+(a.stripe_ready?'payouts on':'payouts not set up')+' · '+a.nord+' paid orders'+(a.fees?' · your fees $'+(a.fees/100).toFixed(2):'')+' · joined '+new Date(a.created).toLocaleDateString()+'</span>'+
           '<br><span class="muted" style="font-size:14px">'+esc(a.subjects.concat(a.surfaces).join(', '))+'</span></div>'+
           '<div class="acts"><a class="btn small" href="/a/'+esc(a.slug)+'" target="_blank" rel="noopener" data-view>View page ↗</a>'+
           '<button class="btn small line" type="button" data-hide="'+(a.hidden?0:1)+'">'+(a.hidden?'Show':'Hide')+'</button>'+

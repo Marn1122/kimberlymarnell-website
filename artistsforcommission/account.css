@@ -61,3 +61,10 @@ textarea.in{resize:vertical;min-height:100px}
 .badge-new{background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:middle}
 @media (max-width:900px){.acct .grid{grid-template-columns:1fr}.frame{position:static;height:70vh}.arow{grid-template-columns:56px 1fr}.arow .acts{grid-column:1/-1;justify-content:flex-start}.arow img,.arow .ph{width:56px;height:56px}}
 @media (max-width:560px){.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.narrow{max-width:760px}
+.quote{background:var(--bg);border-radius:16px;padding:16px 18px;font-size:15px;display:grid;gap:6px}
+.quote:empty{display:none}
+.quote .row{display:flex;justify-content:space-between;gap:12px}
+.quote .due{font-size:19px;font-weight:600;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.pay-card{background:var(--bg);border-radius:14px;padding:14px 16px;font-size:15px}
+.alt .in{background:var(--bg)}

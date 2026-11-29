@@ -51,6 +51,13 @@
           <p class="muted" style="font-size:14px">For Instagram and TikTok, copy your link and add it to your bio or story.</p>
         </div>
 
+        <div class="card" id="pay-card">
+          <h2>Get paid</h2>
+          <p class="muted" id="pay-status" style="font-size:15px">Checking…</p>
+          <div class="bar"><button class="btn" type="button" id="pay-start" hidden>Set up payouts with Stripe</button><button class="btn line" type="button" id="pay-dash" hidden>Open my Stripe payouts</button></div>
+          <div class="stack" id="ord-list" style="gap:10px"></div>
+        </div>
+
         <div class="card" id="req-card">
           <h2>Requests from clients <span class="dot" id="req-n" hidden></span></h2>
           <div class="stack" id="req-list" style="gap:10px"><p class="muted">No requests yet. Share your page to get your first one.</p></div>
@@ -123,7 +130,7 @@
       $('extra').value=String(a.extra); $('rush').checked=a.rush;
       if(a.instagram) $('instagram').value='@'+a.instagram; if(a.tiktok) $('tiktok').value='@'+a.tiktok;
       pills('subjects',AFCA.SUBJECTS,a.subjects); pills('surfaces',AFCA.SURFACES,a.surfaces); pills('mediums',AFCA.MEDIUMS,a.mediums);
-      setMode(a.price_mode); drawThumbs(j.images); drawShare(a); drawReq(j.inquiries); reloadLive();
+      setMode(a.price_mode); drawThumbs(j.images); drawShare(a); drawReq(j.inquiries); drawPay(j); reloadLive();
     }).catch(function(e){ $('loading').hidden=true; if(e.status===401){$('login').hidden=false;$('dash').hidden=true} else $('loading').hidden=false,$('loading').textContent=e.message; });
   }
 
@@ -135,6 +142,28 @@
     if($('native')) $('native').onclick=function(){navigator.share({title:'Commission a painting from '+a.name,url:u}).catch(function(){})};
   }
   $('copy').onclick=function(){var v=$('share-url').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){$('copy').textContent='Copied';setTimeout(function(){$('copy').textContent='Copy link'},1600)},function(){$('share-url').select()})};
+
+  function drawPay(j){
+    var a=j.artist, st=$('pay-status');
+    function show(t,start,dash){st.textContent=t;$('pay-start').hidden=!start;$('pay-dash').hidden=!dash}
+    if(!j.payments){ show('Online payments are being set up by Artists for Commission. Until then, clients send you requests and you agree on payment with them.',false,false); }
+    else AFCA.api('/api/payouts/status').then(function(p){
+      if(p.ready) show('✓ Payouts are on. Clients can order and pay on your page. You receive '+Math.round((1-j.fee)*100)+'% of every payment, paid to your bank by Stripe.',false,true);
+      else if(p.connected) show('Almost there. Finish your payout details with Stripe so clients can pay you on your page.',true,true);
+      else show('Connect your bank through Stripe so clients can order and pay on your page. You keep '+Math.round((1-j.fee)*100)+'% of every payment. We never see your bank details.',true,false);
+      if(p.ready&&/[?&]payouts=done/.test(location.search)) reloadLive();
+    }).catch(function(x){st.textContent=x.message});
+    $('pay-start').textContent=a&&a.stripe_account?'Finish payout setup':'Set up payouts with Stripe';
+    var O=j.orders||[];
+    $('ord-list').innerHTML=O.map(function(o){return '<div class="inq"><b>'+esc(o.buyer_name)+'</b> · <a href="mailto:'+esc(o.buyer_email)+'">'+esc(o.buyer_email)+'</a><br><span class="muted">'+esc(o.label)+' · '+new Date(o.created).toLocaleDateString()+'</span>'+
+      '<p style="margin-top:6px">Paid '+m(o.paid)+' of '+m(o.total)+' · you receive '+m(o.artist_gets)+(o.balance?' · <b>balance '+m(o.balance)+'</b>':' · <b>paid in full</b>')+'</p>'+
+      (o.notes?'<p class="muted" style="white-space:pre-wrap">'+esc(o.notes)+'</p>':'')+
+      (o.balance?'<p style="margin-top:6px"><button class="btn small line" type="button" data-link="'+esc(o.link)+'">Copy balance payment link</button> <span class="muted" style="font-size:13px">Send it to your client when the painting is approved.</span></p>':'')+'</div>'}).join('');
+  }
+  function m(c){return '$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2})}
+  $('ord-list').addEventListener('click',function(e){var b=e.target.closest('[data-link]');if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.link).then(function(){b.textContent='Link copied'})});
+  $('pay-start').onclick=function(){var b=this;b.disabled=true;b.textContent='Opening Stripe…';AFCA.api('/api/payouts/start',{method:'POST',body:{}}).then(function(r){location.href=r.url}).catch(function(x){$('pay-status').textContent=x.message;b.disabled=false;b.textContent='Set up payouts with Stripe'})};
+  $('pay-dash').onclick=function(){AFCA.api('/api/payouts/dashboard',{method:'POST',body:{}}).then(function(r){window.open(r.url,'_blank','noopener')}).catch(function(x){$('pay-status').textContent=x.message})};
 
   function drawReq(list){
     var n=list.filter(function(q){return !q.read}).length; $('req-n').hidden=!n; $('req-n').textContent=n;
