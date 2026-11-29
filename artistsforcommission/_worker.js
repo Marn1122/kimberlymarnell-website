@@ -161,6 +161,16 @@ async function stripe(env, method, path, params) {
   if (!r.ok) { const e = new Error((j.error && j.error.message) || 'Stripe error'); e.stripe = true; throw e; }
   return j;
 }
+const STRIPE_V2 = '2026-11-18.endive';
+async function stripe2(env, method, path, body) {
+  const r = await fetch('https://api.stripe.com/v2' + path, {
+    method, headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/json', 'stripe-version': STRIPE_V2 },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json();
+  if (!r.ok) { const e = new Error((j.error && j.error.message) || 'Stripe error'); e.stripe = true; throw e; }
+  return j;
+}
 const payOn = env => !!(env.STRIPE_SECRET_KEY && /^(sk|rk)_(live|test)_/.test(env.STRIPE_SECRET_KEY));
 function sizesFor(a) { return a.price_mode === 'flat' ? Object.keys(FLAT_SIZES).filter(k => a[FLAT_SIZES[k]] > 0) : (a.rate > 0 ? SQIN_SIZES : []); }
 function canSell(env, a) { return payOn(env) && a.stripe_ready && a.stripe_account && !a.hidden && sizesFor(a).length > 0; }
@@ -181,14 +191,14 @@ function quote(a, o) {
   return { base, extra, rush, total, due, full, label: `${w} × ${h} in · ${subject}${count > 1 ? ' · ' + count + ' subjects' : ''}${rush ? ' · rush' : ''}` };
 }
 const cents = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
-async function checkout(env, a, order, amount, kind) {
+async function checkout(env, a, order, amount, kind, origin = SITE) {
   return stripe(env, 'POST', '/checkout/sessions', {
     mode: 'payment', customer_email: order.buyer_email, client_reference_id: order.token,
     line_items: { 0: { quantity: 1, price_data: { currency: 'usd', unit_amount: amount, product_data: { name: `${kind} · ${order.label}`, description: `Hand-painted commission by ${a.name} · Artists for Commission` } } } },
     payment_intent_data: { application_fee_amount: Math.round(amount * FEE), transfer_data: { destination: a.stripe_account }, metadata: { order: order.token, kind }, description: `AFC order ${order.token.slice(0, 8)} · ${a.name}` },
     metadata: { order: order.token, kind },
-    success_url: `${SITE}/order-status.html?o=${order.token}&s={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${SITE}/order-status.html?o=${order.token}&cancelled=1`
+    success_url: `${origin}/order-status.html?o=${order.token}&s={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/order-status.html?o=${order.token}&cancelled=1`
   });
 }
 async function settle(env, ctx, order, sessionId) {
@@ -219,6 +229,7 @@ async function api(req, env, ctx, url) {
   }
   const body = async () => { try { return await req.json(); } catch (e) { return {}; } };
   const ip = req.headers.get('cf-connecting-ip') || 'x';
+  const origin = /\.pages\.dev$/.test(url.hostname) ? url.origin : SITE; // preview deployments send Stripe back to themselves
 
   if (path === '/api/auth/signup' && method === 'POST') {
     const b = await body(); const email = str(b.email, 254).toLowerCase(), pw = String(b.password || '');
@@ -308,7 +319,7 @@ async function api(req, env, ctx, url) {
     await env.DB.prepare('INSERT INTO orders (token,artist_id,buyer_name,buyer_email,label,subject,size,count,rush,notes,total,created,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(token, a.id, name, email, q.label, order.subject, order.size, order.count, order.rush, order.notes, q.total, t, t).run();
     try {
-      const ses = await checkout(env, a, order, q.due, q.full ? 'Paid in full' : 'Deposit (50%)');
+      const ses = await checkout(env, a, order, q.due, q.full ? 'Paid in full' : 'Deposit (50%)', origin);
       await env.DB.prepare('UPDATE orders SET session1=? WHERE token=?').bind(ses.id, token).run();
       return json({ ok: true, url: ses.url });
     } catch (e) { return bad(e.stripe ? 'Payment could not be started. Nothing was charged. Please try again.' : 'Something went wrong.', 502); }
@@ -329,7 +340,7 @@ async function api(req, env, ctx, url) {
       if (o.status === 'pending') return bad('The deposit for this order has not been paid yet.', 409);
       if (bal <= 0) return bad('This order is already paid in full. Thank you!', 409);
       try {
-        const ses = await checkout(env, a, o, bal, 'Balance');
+        const ses = await checkout(env, a, o, bal, 'Balance', origin);
         await env.DB.prepare('UPDATE orders SET session2=?, updated=? WHERE id=?').bind(ses.id, now(), o.id).run();
         return json({ ok: true, url: ses.url });
       } catch (e) { return bad('Payment could not be started. Nothing was charged. Please try again.', 502); }
@@ -408,15 +419,19 @@ async function api(req, env, ctx, url) {
     try {
       let acct = a.stripe_account;
       if (!acct) {
-        const r = await stripe(env, 'POST', '/accounts', { type: 'express', email: user.email, country: 'US',
-          capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
-          business_profile: { url: SITE + '/a/' + a.slug, product_description: 'Hand-painted commissioned artwork', mcc: '5971' },
-          metadata: { afc_artist_id: a.id, afc_slug: a.slug } });
+        // Accounts v2, marketplace "recipient" accounts: the platform takes the payment and transfers the artist's share.
+        const r = await stripe2(env, 'POST', '/core/accounts', {
+          contact_email: user.email, display_name: a.name.slice(0, 80), dashboard: 'express',
+          identity: { country: 'us' },
+          defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' } },
+          configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
+          metadata: { afc_artist_id: String(a.id), afc_slug: a.slug },
+          include: ['configuration.recipient', 'requirements'] });
         acct = r.id;
         await env.DB.prepare('UPDATE artists SET stripe_account=? WHERE id=?').bind(acct, a.id).run();
       }
-      const link = await stripe(env, 'POST', '/account_links', { account: acct, type: 'account_onboarding',
-        refresh_url: SITE + '/account.html?payouts=retry', return_url: SITE + '/account.html?payouts=done' });
+      const link = await stripe2(env, 'POST', '/core/account_links', { account: acct, use_case: { type: 'account_onboarding',
+        account_onboarding: { configurations: ['recipient'], refresh_url: origin + '/account.html?payouts=retry', return_url: origin + '/account.html?payouts=done' } } });
       return json({ ok: true, url: link.url });
     } catch (e) { return bad(e.stripe ? 'Stripe: ' + e.message : 'Could not start payout setup.', 502); }
   }
@@ -425,10 +440,11 @@ async function api(req, env, ctx, url) {
     const a = await artistFor(env, user.id); if (!a) return bad('No artist page found.', 404);
     if (!payOn(env) || !a.stripe_account) return json({ connected: false, ready: false, payments: payOn(env) });
     try {
-      const r = await stripe(env, 'GET', '/accounts/' + a.stripe_account);
-      const ready = !!(r.charges_enabled && r.payouts_enabled);
+      const r = await stripe2(env, 'GET', '/core/accounts/' + a.stripe_account + '?include=configuration.recipient&include=requirements');
+      const cap = (((((r.configuration || {}).recipient || {}).capabilities || {}).stripe_balance || {}).stripe_transfers || {});
+      const ready = cap.status === 'active';
       if (ready !== a.stripe_ready) await env.DB.prepare('UPDATE artists SET stripe_ready=? WHERE id=?').bind(ready ? 1 : 0, a.id).run();
-      return json({ connected: true, ready, submitted: !!r.details_submitted, payments: true });
+      return json({ connected: true, ready, status: cap.status || 'unknown', payments: true });
     } catch (e) { return bad('Could not check payout status.', 502); }
   }
 
