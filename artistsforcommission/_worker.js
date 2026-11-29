@@ -46,7 +46,8 @@ const SCHEMA = [
      subject TEXT, size TEXT, count INTEGER, rush INTEGER, notes TEXT, total INTEGER NOT NULL, paid INTEGER DEFAULT 0, fee_paid INTEGER DEFAULT 0, status TEXT DEFAULT 'pending',
      session1 TEXT DEFAULT '', session2 TEXT DEFAULT '', created INTEGER NOT NULL, updated INTEGER NOT NULL)`
 ];
-const ALTERS = [`ALTER TABLE artists ADD COLUMN stripe_account TEXT DEFAULT ''`, `ALTER TABLE artists ADD COLUMN stripe_ready INTEGER DEFAULT 0`];
+const ALTERS = [`ALTER TABLE artists ADD COLUMN stripe_account TEXT DEFAULT ''`, `ALTER TABLE artists ADD COLUMN stripe_ready INTEGER DEFAULT 0`,
+  `ALTER TABLE orders ADD COLUMN customer TEXT DEFAULT ''`, `ALTER TABLE orders ADD COLUMN pm TEXT DEFAULT ''`];
 let schemaReady = false;
 async function ensureSchema(env) {
   if (schemaReady) return;
@@ -152,13 +153,15 @@ function flat(obj, pre = '', out = new URLSearchParams()) {
   }
   return out;
 }
-async function stripe(env, method, path, params) {
+async function stripe(env, method, path, params, idem) {
+  const h = { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2024-06-20' };
+  if (idem) h['idempotency-key'] = idem;
   const r = await fetch('https://api.stripe.com/v1' + path, {
-    method, headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2024-06-20' },
+    method, headers: h,
     body: params ? flat(params).toString() : undefined
   });
   const j = await r.json();
-  if (!r.ok) { const e = new Error((j.error && j.error.message) || 'Stripe error'); e.stripe = true; throw e; }
+  if (!r.ok) { const e = new Error((j.error && j.error.message) || 'Stripe error'); e.stripe = true; e.code = j.error && (j.error.decline_code || j.error.code); e.pi = j.error && j.error.payment_intent; throw e; }
   return j;
 }
 const STRIPE_V2 = '2026-11-18.endive';
@@ -192,10 +195,13 @@ function quote(a, o) {
 }
 const cents = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 async function checkout(env, a, order, amount, kind, origin = SITE) {
+  const deposit = kind.startsWith('Deposit');
   return stripe(env, 'POST', '/checkout/sessions', {
     mode: 'payment', customer_email: order.buyer_email, client_reference_id: order.token,
+    customer_creation: deposit ? 'always' : undefined,
+    custom_text: deposit ? { submit: { message: `Your card will be saved securely by Stripe. The balance of ${cents(order.total - amount)} is charged to it only when ${a.name} marks your finished painting as approved.` } } : undefined,
     line_items: { 0: { quantity: 1, price_data: { currency: 'usd', unit_amount: amount, product_data: { name: `${kind} · ${order.label}`, description: `Hand-painted commission by ${a.name} · Artists for Commission` } } } },
-    payment_intent_data: { application_fee_amount: Math.round(amount * FEE), transfer_data: { destination: a.stripe_account }, metadata: { order: order.token, kind }, description: `AFC order ${order.token.slice(0, 8)} · ${a.name}` },
+    payment_intent_data: { setup_future_usage: deposit ? 'off_session' : undefined, application_fee_amount: Math.round(amount * FEE), transfer_data: { destination: a.stripe_account }, metadata: { order: order.token, kind }, description: `AFC order ${order.token.slice(0, 8)} · ${a.name}` },
     metadata: { order: order.token, kind },
     success_url: `${origin}/order-status.html?o=${order.token}&s={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/order-status.html?o=${order.token}&cancelled=1`
@@ -203,13 +209,15 @@ async function checkout(env, a, order, amount, kind, origin = SITE) {
 }
 async function settle(env, ctx, order, sessionId) {
   if (!sessionId || ![order.session1, order.session2].includes(sessionId)) return order;
-  const ses = await stripe(env, 'GET', '/checkout/sessions/' + encodeURIComponent(sessionId));
+  const ses = await stripe(env, 'GET', '/checkout/sessions/' + encodeURIComponent(sessionId) + '?expand[]=payment_intent');
   if (ses.payment_status !== 'paid' || (ses.metadata || {}).order !== order.token) return order;
   const already = sessionId === order.session1 ? order.status !== 'pending' : order.status === 'paid';
   if (already) return order;
   const paid = order.paid + ses.amount_total;
   const status = paid >= order.total ? 'paid' : 'deposit_paid';
-  const r = await env.DB.prepare('UPDATE orders SET paid=?, fee_paid=fee_paid+?, status=?, updated=? WHERE id=? AND paid=?').bind(paid, Math.round(ses.amount_total * FEE), status, now(), order.id, order.paid).run();
+  const pi = ses.payment_intent || {};
+  const r = await env.DB.prepare('UPDATE orders SET paid=?, fee_paid=fee_paid+?, status=?, customer=COALESCE(NULLIF(?,\'\'),customer), pm=COALESCE(NULLIF(?,\'\'),pm), updated=? WHERE id=? AND paid=?')
+    .bind(paid, Math.round(ses.amount_total * FEE), status, ses.customer || pi.customer || '', (typeof pi.payment_method === 'string' ? pi.payment_method : '') , now(), order.id, order.paid).run();
   if (!(r.meta && r.meta.changes)) return { ...(await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(order.id).first()) }; // another request already recorded it
   const a = await env.DB.prepare('SELECT name, slug FROM artists WHERE id=?').bind(order.artist_id).first();
   notify(env, ctx, `Payment received: ${cents(ses.amount_total)} for ${a ? a.name : 'an artist'}`,
@@ -369,7 +377,7 @@ async function api(req, env, ctx, url) {
     const inq = a ? (await env.DB.prepare('SELECT id,name,email,subject,size,message,created,read FROM inquiries WHERE artist_id=? ORDER BY created DESC LIMIT 100').bind(a.id).all()).results : [];
     const ord = a ? (await env.DB.prepare('SELECT * FROM orders WHERE artist_id=? AND status!=? ORDER BY created DESC LIMIT 100').bind(a.id, 'pending').all()).results : [];
     return json({ email: user.email, admin: user.admin, artist: a, images, inquiries: inq || [], payments: payOn(env), fee: FEE,
-      orders: (ord || []).map(o => ({ ...orderView(o, a), buyer_name: o.buyer_name, buyer_email: o.buyer_email, notes: o.notes, artist_gets: Math.round(o.paid * (1 - FEE)), link: SITE + '/order-status.html?o=' + o.token })) });
+      orders: (ord || []).map(o => ({ ...orderView(o, a), saved_card: !!(o.customer && o.pm), buyer_name: o.buyer_name, buyer_email: o.buyer_email, notes: o.notes, artist_gets: Math.round(o.paid * (1 - FEE)), link: SITE + '/order-status.html?o=' + o.token })) });
   }
 
   if (path === '/api/profile' && method === 'PUT') {
@@ -411,6 +419,33 @@ async function api(req, env, ctx, url) {
     const ids = ((await body()).ids || []).map(Number).filter(Boolean).slice(0, MAX_IMAGES);
     await env.DB.batch(ids.map((id, i) => env.DB.prepare('UPDATE images SET pos=? WHERE id=? AND artist_id=?').bind(i, id, a.id)));
     return json({ ok: true });
+  }
+
+  let cm = path.match(/^\/api\/orders\/([A-Za-z0-9_-]{10,40})\/charge$/);
+  if (cm && method === 'POST') {
+    const a = await artistFor(env, user.id); if (!a) return bad('No artist page found.', 404);
+    const o = await env.DB.prepare('SELECT * FROM orders WHERE token=? AND artist_id=?').bind(cm[1], a.id).first();
+    if (!o) return bad('Order not found.', 404);
+    const bal = o.total - o.paid, link = origin + '/order-status.html?o=' + o.token;
+    if (o.status === 'pending') return bad('The deposit for this order was never paid.', 409);
+    if (bal <= 0) return bad('This order is already paid in full.', 409);
+    if (!payOn(env) || !a.stripe_account) return bad('Payouts are not set up.', 409);
+    if (!o.customer || !o.pm) return json({ ok: false, fallback: true, link, error: 'No saved card for this order. Send your client the payment link instead.' });
+    try {
+      const pi = await stripe(env, 'POST', '/payment_intents', {
+        amount: bal, currency: 'usd', customer: o.customer, payment_method: o.pm, off_session: true, confirm: true,
+        application_fee_amount: Math.round(bal * FEE), transfer_data: { destination: a.stripe_account },
+        description: `AFC order ${o.token.slice(0, 8)} · balance · ${a.name}`, metadata: { order: o.token, kind: 'Balance' }
+      }, 'afc-balance-' + o.token + '-' + o.paid);
+      if (pi.status !== 'succeeded') throw Object.assign(new Error('not completed'), { stripe: true, code: pi.status });
+      const paid = o.paid + pi.amount;
+      await env.DB.prepare('UPDATE orders SET paid=?, fee_paid=fee_paid+?, status=?, updated=? WHERE id=? AND paid=?').bind(paid, Math.round(pi.amount * FEE), paid >= o.total ? 'paid' : 'deposit_paid', now(), o.id, o.paid).run();
+      notify(env, ctx, `Balance charged: ${cents(pi.amount)} for ${a.name}`, `${a.name} marked the painting for ${o.buyer_name} <${o.buyer_email}> as finished, and the balance of ${cents(pi.amount)} was charged to the saved card.\n\nOrder: ${o.label} · total ${cents(o.total)} · paid in full\nYour 10% fee: ${cents(Math.round(pi.amount * FEE))}`);
+      return json({ ok: true, charged: pi.amount });
+    } catch (e) {
+      notify(env, ctx, `Balance charge failed for ${a.name}`, `The saved card for ${o.buyer_name} <${o.buyer_email}> could not be charged ${cents(bal)} (${e.code || e.message}).\nThe artist was shown the payment link to send instead: ${link}`);
+      return json({ ok: false, fallback: true, link, error: 'The saved card could not be charged' + (e.code ? ' (' + String(e.code).replace(/_/g, ' ') + ')' : '') + '. Nothing was charged. Send your client this payment link so they can pay with another card.' });
+    }
   }
 
   if (path === '/api/payouts/start' && method === 'POST') {
@@ -539,7 +574,7 @@ async function artistPage(req, env, slug) {
     <div class="two"><label>Your name<input class="in" name="name" autocomplete="name"></label><label>Your email<input class="in" name="email" type="email" autocomplete="email"></label></div>
     <label>Notes for ${esc(a.name.split(' ')[0])} <textarea class="in" name="notes" rows="3" placeholder="Names, colors, deadline. You'll send your photos by email after you order."></textarea></label>
     <div class="quote" id="ord-q" aria-live="polite"></div>
-    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" name="agree" style="width:20px;height:20px;margin-top:2px"> I understand my payment reserves my spot with ${esc(a.name)}, who will confirm the details with me by email before painting.</label>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" name="agree" style="width:20px;height:20px;margin-top:2px"> I understand my payment reserves my spot with ${esc(a.name)}, who will confirm the details with me by email before painting. For orders with a deposit, my card is saved and the balance is charged when ${esc(a.name.split(' ')[0])} marks the finished painting as approved.</label>
     <p class="err" id="ord-err" hidden></p>
     <button class="btn" type="submit" id="ord-btn">Continue to secure payment</button>
     <p class="muted" style="font-size:13px">Payments are processed by Stripe. ${esc(a.name)} receives ${Math.round((1 - FEE) * 100)}% of every payment.</p>

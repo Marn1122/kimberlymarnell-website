@@ -42,7 +42,7 @@
     if(j.status==='paid'){ $('h').innerHTML='Thank <span class="serif">you!</span>'; $('lead').textContent='Your order with '+who+' is paid in full.'; $('note').textContent='Stripe emails you a receipt. '+who+' will be in touch by email.'; return; }
     $('h').innerHTML='You’re <span class="serif">booked!</span>';
     $('lead').textContent='Your deposit is paid and your spot with '+who+' is reserved. Please email them your reference photos.';
-    $('note').textContent='Keep this page. When your painting is finished and you’ve approved it, come back here to pay the balance.';
+    $('note').textContent='When your painting is finished and you’ve approved it, '+who+' will charge the balance to the card you saved at checkout. If you’d rather use a different card, you can pay it here.';
     $('pay').hidden=false; $('pay').textContent='Pay the balance of '+m(j.balance);
     $('pay').onclick=function(){ $('pay').disabled=true; AFCA.api('/api/order/'+encodeURIComponent(o)+'/balance',{method:'POST',body:{}}).then(function(r){location.href=r.url}).catch(function(x){$('err').textContent=x.message;$('err').hidden=false;$('pay').disabled=false}); };
   }).catch(function(x){ $('lead').textContent=x.message||'We could not find that order.'; });
