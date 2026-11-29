@@ -214,10 +214,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
         <fieldset>
           <legend>Subject</legend>
           <div class="opts">
-            <div class="opt"><input type="radio" name="subject" id="s-person" value="Person portrait" checked><label for="s-person"><b>Person</b><span>Portrait of one person</span></label></div>
+            <div class="opt"><input type="radio" name="subject" id="s-person" value="Person portrait" checked><label for="s-person"><b>Person</b><span>One person, a couple or a family</span></label></div>
             <div class="opt"><input type="radio" name="subject" id="s-pet" value="Pet portrait"><label for="s-pet"><b>Pet</b><span>Dog, cat, horse and more</span></label></div>
-            <div class="opt"><input type="radio" name="subject" id="s-group" value="Couple or family"><label for="s-group"><b>Couple or family</b><span>People and pets together</span></label></div>
-            <div class="opt"><input type="radio" name="subject" id="s-other" value="Something else"><label for="s-other"><b>Something else</b><span>A place, a home, an idea</span></label></div>
+            <div class="opt"><input type="radio" name="subject" id="s-house" value="House"><label for="s-house"><b>House</b><span>Your home or a favorite place</span></label></div>
+            <div class="opt"><input type="radio" name="subject" id="s-other" value="Something else"><label for="s-other"><b>Something else</b><span>A scene, an idea, anything else</span></label></div>
           </div>
           <div id="pet-examples" hidden style="margin-top:16px">
             <p class="sub" style="margin:0 0 10px">Recent pet portraits by Kimberly · acrylic on canvas</p>
@@ -426,7 +426,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
   });
 
   function val(name){var el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:''}
-  function rate(){var s=val('subject');return (s==='Person portrait'||s==='Couple or family')?RATE_PEOPLE:RATE_OTHER;}
+  function rate(){var s=val('subject');return (s==='Person portrait')?RATE_PEOPLE:RATE_OTHER;}
   function price(){
     var p=val('size').split('x'), w=+p[0], h=+p[1], base=w*h*rate();
     var extra=Math.max(0,state.count-1)*EXTRA*base;
@@ -469,8 +469,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
   $('cnt-minus').onclick=function(){state.count=Math.max(0,state.count-1);$('count').textContent=state.count;render();};
   $('cnt-plus').onclick=function(){state.count=Math.min(8,state.count+1);$('count').textContent=state.count;render();};
   document.querySelectorAll('input[name="subject"]').forEach(function(r){r.addEventListener('change',function(){
-    if(r.value==='Couple or family'&&state.count<2){state.count=2;$('count').textContent=2;}
-    if(r.value==='Something else'&&state.count===1){state.count=0;$('count').textContent=0;}
+    
+    if((r.value==='Something else'||r.value==='House')&&state.count===1){state.count=0;$('count').textContent=0;}
     if((r.value==='Person portrait'||r.value==='Pet portrait')&&state.count===0){state.count=1;$('count').textContent=1;}
     render();});});
 
@@ -608,7 +608,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
 </script>
 <script>
 (function(){var m=/[?&]subject=(pet|person|family|home)/.exec(location.search);if(!m)return;
-var id={pet:'s-pet',person:'s-person',family:'s-group',home:'s-other'}[m[1]],el=document.getElementById(id);
+var id={pet:'s-pet',person:'s-person',family:'s-person',home:'s-house'}[m[1]],el=document.getElementById(id);
 if(el){el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('input',{bubbles:true}));}})();
 </script>
 <footer style="padding:24px;text-align:center"><p style="font-size:14px"><a href="https://www.kimberlymarnell.com/returns.html">Returns &amp; Refunds</a> · <a href="commission-a-painting-from-photos.html">Photo guide</a></p><p style="font-size:14px">Fine art partner: <a href="https://www.kimberlymarnell.com/">Kimberly Marnell Fine Art ↗</a> · original paintings, prints and designer trade</p></footer><script>
@@ -616,7 +616,7 @@ if(el){el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));el.d
 addEventListener('load',function(){try{
   var q=new URLSearchParams(location.search); if(!q.has('subject')&&!q.has('size'))return;
   function pick(id){var el=document.getElementById(id); if(el&&!el.checked){el.checked=true; el.dispatchEvent(new Event('change',{bubbles:true}));}}
-  var sm={pet:'s-pet',person:'s-person',group:'s-group',other:'s-other'}; if(sm[q.get('subject')])pick(sm[q.get('subject')]);
+  var sm={pet:'s-pet',person:'s-person',group:'s-person',house:'s-house',other:'s-other'}; if(sm[q.get('subject')])pick(sm[q.get('subject')]);
   var z=(q.get('size')||'').replace(/[^0-9x]/g,''); if(z)pick('z-'+z);
   if(q.get('rush')==='1')pick('t-rush');
   var want=parseInt(q.get('figures'),10), c=document.getElementById('count');

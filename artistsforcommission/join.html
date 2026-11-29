@@ -73,7 +73,7 @@ textarea.in{min-height:110px;resize:vertical}
 .after{display:grid;gap:12px;text-align:left;max-width:520px;margin:34px auto 0}
 .after div{min-width:0;overflow-wrap:anywhere;background:var(--tile);border-radius:16px;padding:18px 20px}
 .join>*{min-width:0}
-@media (max-width:900px){.join{grid-template-columns:1fr}.side{position:static;order:-1}.side .acard{display:none}.side .lbl{display:none}}
+@media (max-width:900px){.join{grid-template-columns:1fr}.side{position:static;order:2;margin-top:10px}}
 @media (max-width:560px){.two{grid-template-columns:1fr}.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 <main class="wrap">
@@ -102,7 +102,10 @@ textarea.in{min-height:110px;resize:vertical}
   <section class="panel" data-step="2" data-name="Your work" style="padding:0" hidden>
     <h2>Show us <span class="serif">your work.</span></h2>
     <div class="field"><span class="lbl">What do you paint? <span class="hint">Choose all that apply</span></span>
-      <div class="pick" id="styles"><button type="button" aria-pressed="false">Pets</button><button type="button" aria-pressed="false">People &amp; families</button><button type="button" aria-pressed="false">Homes &amp; places</button></div></div>
+      <div class="pick" id="styles"><button type="button" aria-pressed="false">Person</button><button type="button" aria-pressed="false">Pet</button><button type="button" aria-pressed="false">House</button><button type="button" aria-pressed="false">Something else</button></div>
+      <p class="hint" style="margin-top:8px">Clients only see the choices you pick when they order from you.</p></div>
+    <div class="field"><span class="lbl">Do you also paint on <span class="hint">(optional)</span></span>
+      <div class="pick" id="surfaces"><button type="button" aria-pressed="false">Glass</button><button type="button" aria-pressed="false">Mugs &amp; glassware</button><button type="button" aria-pressed="false">Needlepoint canvas</button></div></div>
     <div class="field"><span class="lbl">Your mediums</span>
       <div class="pick" id="mediums"><button type="button" aria-pressed="false">Oil</button><button type="button" aria-pressed="false">Acrylic</button><button type="button" aria-pressed="false">Watercolor</button><button type="button" aria-pressed="false">Gouache</button><button type="button" aria-pressed="false">Pastel</button><button type="button" aria-pressed="false">Charcoal &amp; pencil</button><button type="button" aria-pressed="false">Digital</button></div></div>
     <div class="field"><span class="lbl">Add 3 to 8 of your best pieces</span>
@@ -223,7 +226,7 @@ document.addEventListener('DOMContentLoaded',function(){
     $('pv-bio').textContent=$('bio').value.trim()||'A sentence about your style.';
     $('bio-n').textContent=$('bio').value.length;
     var fp=fromPrice(); $('pv-from').innerHTML=fp?'From <b style="color:var(--fg)">'+afcMoney(fp)+'</b>':'';
-    $('pv-tags').innerHTML=picked('styles').map(function(s){return '<span class="tag">'+esc(s)+'</span>'}).join('');
+    $('pv-tags').innerHTML=picked('styles').concat(picked('surfaces').map(function(x){return 'On '+x.toLowerCase()})).map(function(s){return '<span class="tag">'+esc(s)+'</span>'}).join('');
     $('pv-cover').innerHTML=images.length?images.slice(0,3).map(function(u){return '<img src="'+u+'" alt="">'}).join(''):'<div class="empty-img">Your images appear here</div>';
     // example price
     var ex='';
@@ -235,14 +238,14 @@ document.addEventListener('DOMContentLoaded',function(){
     $('ex-keep').textContent=afcMoney(800*(1-AFC_FEE));
   }
   function save(){
-    var d={step:step,mode:mode(),styles:picked('styles'),mediums:picked('mediums'),rush:$('rush').checked};
+    var d={step:step,mode:mode(),styles:picked('styles'),surfaces:picked('surfaces'),mediums:picked('mediums'),rush:$('rush').checked};
     fields.forEach(function(k){d[k]=$(k).value});
     try{localStorage.setItem(KEY,JSON.stringify(d));$('saved').textContent='Draft saved on this device. Images are not saved; you attach them to your email at the end.'}catch(e){}
   }
   function load(){
     try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;
       fields.forEach(function(k){if(d[k]!=null)$(k).value=d[k]});
-      ['styles','mediums'].forEach(function(g){$(g).querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',(d[g]||[]).indexOf(b.textContent)>=0?'true':'false')})});
+      ['styles','mediums','surfaces'].forEach(function(g){$(g).querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',(d[g]||[]).indexOf(b.textContent)>=0?'true':'false')})});
       setMode(d.mode||'sqin'); $('rush').checked=d.rush!==false;
       $('saved').textContent='Welcome back. We restored your draft.';
     }catch(e){}
@@ -266,7 +269,7 @@ document.addEventListener('DOMContentLoaded',function(){
   ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('over')})});
   drop.addEventListener('drop',function(e){addFiles(e.dataTransfer.files)});
   // pickers
-  ['styles','mediums'].forEach(function(g){$(g).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');preview();save()})});
+  ['styles','mediums','surfaces'].forEach(function(g){$(g).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');preview();save()})});
   $('mode').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;setMode(b.dataset.m);preview();save()});
   document.addEventListener('input',function(){preview();save()});
   document.addEventListener('change',function(){preview();save()});
@@ -278,7 +281,7 @@ document.addEventListener('DOMContentLoaded',function(){
     L.push('Name / studio: '+$('name').value.trim(),'Email: '+$('email').value.trim(),'City and state: '+$('city').value.trim());
     if($('link').value.trim()) L.push('Instagram or website: '+$('link').value.trim());
     L.push('Style: '+$('bio').value.trim(),'');
-    L.push('Paints: '+picked('styles').join(', '),'Mediums: '+picked('mediums').join(', '),'');
+    L.push('Paints: '+picked('styles').join(', '),'Also paints on: '+(picked('surfaces').join(', ')||'none'),'Mediums: '+picked('mediums').join(', '),'');
     if(mode()==='sqin') L.push('Pricing: $'+$('rate').value+' per square inch, extra subject +'+Math.round(parseFloat($('extra').value)*100)+'%');
     else L.push('Pricing: 8x10 $'+$('p-small').value+' · 16x20 $'+$('p-med').value+' · 24x36 $'+$('p-large').value);
     L.push('Usual time for a medium piece: '+$('turn').value,'Rush orders: '+($('rush').checked?'yes':'no'),'');
