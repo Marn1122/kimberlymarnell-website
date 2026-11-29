@@ -431,7 +431,7 @@ async function api(req, env, ctx, url) {
         await env.DB.prepare('UPDATE artists SET stripe_account=? WHERE id=?').bind(acct, a.id).run();
       }
       const link = await stripe2(env, 'POST', '/core/account_links', { account: acct, use_case: { type: 'account_onboarding',
-        account_onboarding: { configurations: ['recipient'], refresh_url: origin + '/account.html?payouts=retry', return_url: origin + '/account.html?payouts=done' } } });
+        account_onboarding: { refresh_url: origin + '/account.html?payouts=retry', return_url: origin + '/account.html?payouts=done' } } });
       return json({ ok: true, url: link.url });
     } catch (e) { return bad(e.stripe ? 'Stripe: ' + e.message : 'Could not start payout setup.', 502); }
   }
