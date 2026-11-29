@@ -158,10 +158,19 @@
     $('ord-list').innerHTML=O.map(function(o){return '<div class="inq"><b>'+esc(o.buyer_name)+'</b> · <a href="mailto:'+esc(o.buyer_email)+'">'+esc(o.buyer_email)+'</a><br><span class="muted">'+esc(o.label)+' · '+new Date(o.created).toLocaleDateString()+'</span>'+
       '<p style="margin-top:6px">Paid '+m(o.paid)+' of '+m(o.total)+' · you receive '+m(o.artist_gets)+(o.balance?' · <b>balance '+m(o.balance)+'</b>':' · <b>paid in full</b>')+'</p>'+
       (o.notes?'<p class="muted" style="white-space:pre-wrap">'+esc(o.notes)+'</p>':'')+
-      (o.balance?'<p style="margin-top:6px"><button class="btn small line" type="button" data-link="'+esc(o.link)+'">Copy balance payment link</button> <span class="muted" style="font-size:13px">Send it to your client when the painting is approved.</span></p>':'')+'</div>'}).join('');
+      (o.balance?'<p style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+(o.saved_card?'<button class="btn small" type="button" data-charge="'+esc(o.token)+'" data-amt="'+o.balance+'" data-who="'+esc(o.buyer_name)+'">Painting finished – charge balance '+m(o.balance)+'</button>':'')+'<button class="btn small line" type="button" data-link="'+esc(o.link)+'">Copy payment link</button></p><p class="muted" style="font-size:13px">'+(o.saved_card?'Only charge after your client has seen and approved the finished painting. The balance is charged to the card they saved at checkout.':'No saved card on this order. Send your client the payment link when the painting is approved.')+'</p><p class="err" data-err hidden></p>':'')+'</div>'}).join('');
   }
   function m(c){return '$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2})}
-  $('ord-list').addEventListener('click',function(e){var b=e.target.closest('[data-link]');if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.link).then(function(){b.textContent='Link copied'})});
+  $('ord-list').addEventListener('click',function(e){
+    var l=e.target.closest('[data-link]'); if(l){navigator.clipboard&&navigator.clipboard.writeText(l.dataset.link).then(function(){l.textContent='Link copied'});return}
+    var b=e.target.closest('[data-charge]'); if(!b) return;
+    if(!confirm('Charge '+m(+b.dataset.amt)+' to '+b.dataset.who+'\'s saved card now?\n\nOnly do this after they have approved the finished painting.')) return;
+    var box=b.closest('.inq'), err=box.querySelector('[data-err]'); b.disabled=true; b.textContent='Charging…';
+    AFCA.api('/api/orders/'+encodeURIComponent(b.dataset.charge)+'/charge',{method:'POST',body:{}}).then(function(r){
+      if(r.ok){ b.textContent='✓ Balance charged'; setTimeout(load,1200); return; }
+      err.innerHTML=esc(r.error)+(r.link?' <button class="btn small line" type="button" data-link="'+esc(r.link)+'">Copy payment link</button>':''); err.hidden=false; b.textContent='Card not charged';
+    }).catch(function(x){ err.textContent=x.message; err.hidden=false; b.disabled=false; b.textContent='Try again'; });
+  });
   $('pay-start').onclick=function(){var b=this;b.disabled=true;b.textContent='Opening Stripe…';AFCA.api('/api/payouts/start',{method:'POST',body:{}}).then(function(r){location.href=r.url}).catch(function(x){$('pay-status').textContent=x.message;b.disabled=false;b.textContent='Set up payouts with Stripe'})};
   $('pay-dash').onclick=function(){AFCA.api('/api/payouts/dashboard',{method:'POST',body:{}}).then(function(r){window.open(r.url,'_blank','noopener')}).catch(function(x){$('pay-status').textContent=x.message})};
 
