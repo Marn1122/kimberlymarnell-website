@@ -90,6 +90,8 @@ nav.top .go{background:var(--ink);color:var(--bg);padding:7px 15px;border-radius
 .gold-list li{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px}
 .gold-list li b{font-weight:600;color:var(--sun);white-space:nowrap}
 @media (max-width:700px){.pet.wide{grid-template-columns:1fr}.pet.wide video{max-width:340px;margin:0 auto}.pet.wide .txt{padding:6px}}
+.pet.seeall{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:28px;min-height:280px;color:var(--ink);text-decoration:none;background:linear-gradient(160deg,rgba(255,106,74,.14),rgba(255,194,74,.12)),var(--card)}
+.pet.seeall b{font-size:24px;letter-spacing:-.02em;line-height:1.15}
 .pets-cta{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .pets-cta p{color:var(--mut);font-size:15px}
 @media (prefers-reduced-motion:reduce){.pet .stage img{transition:none}}
@@ -227,8 +229,14 @@ footer{border-top:1px solid var(--line);padding:44px 0 calc(56px + env(safe-area
 <section class="sec wrap" id="pets-real" style="padding-top:0">
   <p class="k rise">Real commissions</p>
   <h2 class="rise">From their photo to your wall.</h2>
-  <p class="lede rise" style="margin-top:14px;max-width:620px">Tap <b>Their photo</b> to see what the owner sent, then <b>The painting</b> to see what Kimberly painted by hand.</p>
+  <p class="lede rise" style="margin-top:14px;max-width:620px">Tap <b>Their photo</b> to see what the owner sent, then <b>The painting</b> to see what Kimberly painted by hand, in oil or acrylic.</p>
   <div class="pets">
+    <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-horse-photo.jpg" alt="The owner's photo of a chestnut appaloosa horse" loading="lazy" decoding="async"><img class="pt" src="img/pet-horse-painting.jpg" alt="Hand-painted oil portrait of a chestnut appaloosa horse in a field of wildflowers" loading="lazy" decoding="async">
+      <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Their photo</button><button type="button" data-v="painting" aria-pressed="true">The painting</button></div></div>
+      <figcaption><b>Horse portrait</b><span>Oil on canvas</span></figcaption></figure>
+    <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-desert-closeup.jpg" alt="Close-up of two hand-painted dogs resting on a rock" loading="lazy" decoding="async"><img class="pt" src="img/pet-desert-painting.jpg" alt="Hand-painted acrylic portrait of two dogs on a rock in a desert scene with saguaros and a moon" loading="lazy" decoding="async">
+      <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Close-up</button><button type="button" data-v="painting" aria-pressed="true">The painting</button></div></div>
+      <figcaption><b>Desert scene</b><span>Acrylic on canvas</span></figcaption></figure>
     <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-bulldog-photo.jpg" alt="The owner's photo of a black and white bulldog" loading="lazy" decoding="async"><img class="pt" src="img/pet-bulldog-painting.jpg" alt="Hand-painted acrylic portrait of a black and white bulldog" loading="lazy" decoding="async">
       <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Their photo</button><button type="button" data-v="painting" aria-pressed="true">The painting</button></div></div>
       <figcaption><b>Pet portrait</b><span>Acrylic on canvas</span></figcaption></figure>
@@ -238,6 +246,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 calc(56px + env(safe-area
     <figure class="card pet rise"><div class="stage"><img class="ph" src="img/pet-dachshund-photo.jpg" alt="The owner's photo of a black and tan long-haired dachshund" loading="lazy" decoding="async"><img class="pt" src="img/pet-dachshund-painting.jpg" alt="Hand-painted acrylic portrait of a black and tan long-haired dachshund" loading="lazy" decoding="async">
       <div class="swap" role="group" aria-label="Compare"><button type="button" data-v="photo" aria-pressed="false">Their photo</button><button type="button" data-v="painting" aria-pressed="true">The painting</button></div></div>
       <figcaption><b>Pet portrait</b><span>Acrylic on canvas</span></figcaption></figure>
+    <a class="card pet rise seeall" href="artist-kimberly-marnell.html#pet-commissions"><span class="k">More commissions</span><b>See every painting, with videos of them coming to life ›</b></a>
     <figure class="card pet wide rise"><video src="img/pet-pollyanna-reel.mp4" poster="img/pet-pollyanna-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Video: gold leaf being brushed onto the name Pollyanna on a hand-painted cat portrait"></video>
       <figcaption class="txt"><p class="k">Watch the gold go on</p><h3>Pollyanna</h3><p class="meta">Acrylic on canvas · 16 × 20 in · name in hand-applied gold leaf</p>
         <p style="margin-top:16px">Make it shine. Add gold leaf to any commission and choose it on the order form.</p>
