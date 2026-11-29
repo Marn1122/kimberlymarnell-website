@@ -153,10 +153,11 @@ async function api(req, env, ctx, url) {
     const u = await env.DB.prepare('INSERT INTO users (email,pw_hash,pw_salt,created) VALUES (?,?,?,?) RETURNING id').bind(email, hash, salt, t).first();
     const p = cleanProfile({ ...b, name });
     const slug = await uniqueSlug(env, name);
-    const a = await env.DB.prepare('INSERT INTO artists (user_id,slug,name,created,updated) VALUES (?,?,?,?,?) RETURNING id').bind(u.id, slug, name, t, t).first();
+    // Kimberly's admin login gets a hidden page; her public page is artist-kimberly-marnell.html.
+    const a = await env.DB.prepare('INSERT INTO artists (user_id,slug,name,hidden,seen,created,updated) VALUES (?,?,?,?,?,?,?) RETURNING id').bind(u.id, slug, name, ADMINS.includes(email) ? 1 : 0, ADMINS.includes(email) ? 1 : 0, t, t).first();
     await saveProfile(env, a.id, p);
     const token = await newSession(env, u.id);
-    notify(env, ctx, 'New artist on Artists for Commission: ' + name,
+    if (!ADMINS.includes(email)) notify(env, ctx, 'New artist on Artists for Commission: ' + name,
       `${name} just signed up and their page is live.\n\nView their page: ${SITE}/a/${slug}\nReview all artists: ${SITE}/admin.html\n\nEmail: ${email}\nCity: ${p.city || '-'}\nPaints: ${p.subjects.join(', ') || '-'}`);
     return json({ ok: true, slug, url: SITE + '/a/' + slug }, 200, { 'set-cookie': setSession(token) });
   }
