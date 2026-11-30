@@ -175,6 +175,30 @@ async function stripe2(env, method, path, body) {
   return j;
 }
 const payOn = env => !!(env.STRIPE_SECRET_KEY && /^(sk|rk)_(live|test)_/.test(env.STRIPE_SECRET_KEY));
+/* Kimberly's own commissions (commission.html): paid straight to the platform account, no transfer, no 10% fee.
+   Prices mirror commission.html exactly; the server recomputes them so the amount can't be changed in the browser. */
+const KM = { id: 0, direct: true, name: 'Kimberly Marnell', slug: '', stripe_account: '' };
+const KM_SIZES = ['8x10', '11x14', '12x16', '16x20', '18x24', '20x24', '24x30', '24x36', '30x40', '36x48'];
+const KM_SUBJECTS = ['Person portrait', 'Pet portrait', 'House', 'Something else'];
+function kmQuote(o) {
+  const subject = String(o.subject || ''), size = String(o.size || ''), count = parseInt(o.count, 10);
+  if (!KM_SUBJECTS.includes(subject)) throw new Error('Please choose what to paint.');
+  if (!KM_SIZES.includes(size)) throw new Error('Please choose a size.');
+  if (!(count >= 0 && count <= 8)) throw new Error('Please check the number of people or pets.');
+  const [w, h] = size.split('x').map(Number), sq = w * h;
+  const base = sq * (subject === 'Person portrait' ? 3.0 : 2.5);
+  const extra = Math.max(0, count - 1) * 0.25 * base, sub = base + extra;
+  const rush = o.speed === 'Rush' ? sub * RUSH : 0;
+  const large = sq >= 1200, rolled = large && o.pack === 'Rolled', big = large && !rolled ? 175 : 0;
+  const g = o.gold || {}, gold = ['name', 'halo', 'tag'].filter(k => g[k]).length * 50 + (g.bg ? sq * 0.75 : 0);
+  const dollars = Math.round(sub + rush + big + gold);
+  const full = dollars < PAY_IN_FULL_UNDER || o.plan === 'full';
+  const dep = full ? dollars : Math.ceil(dollars / 2);
+  return { total: dollars * 100, due: dep * 100, full, rush: rush ? 1 : 0, count,
+    label: `${w} × ${h} in · ${subject.replace(' portrait', '')}${count > 1 ? ' · ' + count + ' subjects' : ''}${rush ? ' · rush' : ''}${gold ? ' · gold leaf' : ''}` };
+}
+const artistOf = async (env, id) => id === 0 ? KM : parse(await env.DB.prepare('SELECT * FROM artists WHERE id=?').bind(id).first());
+const longText = (v, max) => String(v == null ? '' : v).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
 function sizesFor(a) { return a.price_mode === 'flat' ? Object.keys(FLAT_SIZES).filter(k => a[FLAT_SIZES[k]] > 0) : (a.rate > 0 ? SQIN_SIZES : []); }
 function canSell(env, a) { return payOn(env) && a.stripe_ready && a.stripe_account && !a.hidden && sizesFor(a).length > 0; }
 /* Price in cents, computed only from the artist's saved prices. Throws on anything not offered. */
@@ -200,8 +224,8 @@ async function checkout(env, a, order, amount, kind, origin = SITE) {
     mode: 'payment', customer_email: order.buyer_email, client_reference_id: order.token,
     customer_creation: deposit ? 'always' : undefined,
     custom_text: deposit ? { submit: { message: `Your card will be saved securely by Stripe. The balance of ${cents(order.total - amount)} is charged to it only when ${a.name} marks your finished painting as approved. Your painting ships only after the balance is paid in full.` } } : undefined,
-    line_items: { 0: { quantity: 1, price_data: { currency: 'usd', unit_amount: amount, product_data: { name: `${kind} · ${order.label}`, description: `Hand-painted commission by ${a.name} · Artists for Commission` } } } },
-    payment_intent_data: { setup_future_usage: deposit ? 'off_session' : undefined, application_fee_amount: Math.round(amount * FEE), transfer_data: { destination: a.stripe_account }, metadata: { order: order.token, kind }, description: `AFC order ${order.token.slice(0, 8)} · ${a.name}` },
+    line_items: { 0: { quantity: 1, price_data: { currency: 'usd', unit_amount: amount, product_data: { name: `${kind} · ${order.label}`, description: `Hand-painted commission by ${a.name}${a.direct ? '' : ' · Artists for Commission'}` } } } },
+    payment_intent_data: { setup_future_usage: deposit ? 'off_session' : undefined, application_fee_amount: a.direct ? undefined : Math.round(amount * FEE), transfer_data: a.direct ? undefined : { destination: a.stripe_account }, metadata: { order: order.token, kind }, description: `${a.direct ? 'KM commission' : 'AFC order'} ${order.token.slice(0, 8)} · ${a.name}` },
     metadata: { order: order.token, kind },
     success_url: `${origin}/order-status.html?o=${order.token}&s={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/order-status.html?o=${order.token}&cancelled=1`
@@ -217,15 +241,42 @@ async function settle(env, ctx, order, sessionId) {
   const status = paid >= order.total ? 'paid' : 'deposit_paid';
   const pi = ses.payment_intent || {};
   const r = await env.DB.prepare('UPDATE orders SET paid=?, fee_paid=fee_paid+?, status=?, customer=COALESCE(NULLIF(?,\'\'),customer), pm=COALESCE(NULLIF(?,\'\'),pm), updated=? WHERE id=? AND paid=?')
-    .bind(paid, Math.round(ses.amount_total * FEE), status, ses.customer || pi.customer || '', (typeof pi.payment_method === 'string' ? pi.payment_method : '') , now(), order.id, order.paid).run();
+    .bind(paid, order.artist_id === 0 ? 0 : Math.round(ses.amount_total * FEE), status, ses.customer || pi.customer || '', (typeof pi.payment_method === 'string' ? pi.payment_method : '') , now(), order.id, order.paid).run();
   if (!(r.meta && r.meta.changes)) return { ...(await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(order.id).first()) }; // another request already recorded it
+  if (order.artist_id === 0) {
+    notify(env, ctx, `Payment received: ${cents(ses.amount_total)} for your commission`,
+      `${order.buyer_name} <${order.buyer_email}> paid ${cents(ses.amount_total)} by card for ${order.label}.\n\nOrder total ${cents(order.total)} · paid so far ${cents(paid)} · ${status === 'paid' ? 'paid in full' : 'balance due ' + cents(order.total - paid) + ' (card saved: charge it from ' + SITE + '/admin.html when the painting is approved)'}\nNo 10% fee: this is your own commission.\n\n${order.notes || ''}`);
+    return { ...order, paid, status };
+  }
   const a = await env.DB.prepare('SELECT name, slug FROM artists WHERE id=?').bind(order.artist_id).first();
   notify(env, ctx, `Payment received: ${cents(ses.amount_total)} for ${a ? a.name : 'an artist'}`,
     `${order.buyer_name} <${order.buyer_email}> paid ${cents(ses.amount_total)} for ${order.label}.\n\nOrder total ${cents(order.total)} · paid so far ${cents(paid)} · ${status === 'paid' ? 'paid in full' : 'balance due ' + cents(order.total - paid)}\nArtist: ${a ? a.name + ' (' + SITE + '/a/' + a.slug + ')' : '-'}\nNotes: ${order.notes || '-'}\n\nYour 10% fee: ${cents(Math.round(ses.amount_total * FEE))}`);
   return { ...order, paid, status };
 }
 function orderView(o, a) {
+  if (o.artist_id === 0) return { token: o.token, direct: true, artist: { name: KM.name, slug: '' }, label: o.label, total: o.total, paid: o.paid, balance: Math.max(0, o.total - o.paid), status: o.status, created: o.created, summary: o.notes || '' };
   return { token: o.token, artist: a ? { name: a.name, slug: a.slug } : null, label: o.label, total: o.total, paid: o.paid, balance: Math.max(0, o.total - o.paid), status: o.status, created: o.created };
+}
+
+/* Charge the balance to the card saved at the deposit. The artist (or Kimberly, for her own orders) triggers it. */
+async function chargeBalance(env, ctx, o, a, link) {
+  const bal = o.total - o.paid, fee = a.direct ? 0 : Math.round(bal * FEE);
+  if (!o.customer || !o.pm) return json({ ok: false, fallback: true, link, error: 'No saved card for this order. Send your client the payment link instead.' });
+  try {
+    const pi = await stripe(env, 'POST', '/payment_intents', {
+      amount: bal, currency: 'usd', customer: o.customer, payment_method: o.pm, off_session: true, confirm: true,
+      application_fee_amount: a.direct ? undefined : fee, transfer_data: a.direct ? undefined : { destination: a.stripe_account },
+      description: `${a.direct ? 'KM commission' : 'AFC order'} ${o.token.slice(0, 8)} · balance · ${a.name}`, metadata: { order: o.token, kind: 'Balance' }
+    }, 'afc-balance-' + o.token + '-' + o.paid);
+    if (pi.status !== 'succeeded') throw Object.assign(new Error('not completed'), { stripe: true, code: pi.status });
+    const paid = o.paid + pi.amount;
+    await env.DB.prepare('UPDATE orders SET paid=?, fee_paid=fee_paid+?, status=?, updated=? WHERE id=? AND paid=?').bind(paid, fee, paid >= o.total ? 'paid' : 'deposit_paid', now(), o.id, o.paid).run();
+    notify(env, ctx, `Balance charged: ${cents(pi.amount)} for ${a.direct ? 'your commission' : a.name}`, `${a.direct ? 'You' : a.name} marked the painting for ${o.buyer_name} <${o.buyer_email}> as finished, and the balance of ${cents(pi.amount)} was charged to the saved card.\n\nOrder: ${o.label} · total ${cents(o.total)} · paid in full` + (a.direct ? '' : `\nYour 10% fee: ${cents(fee)}`));
+    return json({ ok: true, charged: pi.amount });
+  } catch (e) {
+    notify(env, ctx, `Balance charge failed for ${a.direct ? 'your commission' : a.name}`, `The saved card for ${o.buyer_name} <${o.buyer_email}> could not be charged ${cents(bal)} (${e.code || e.message}).\nPayment link to send instead: ${link}`);
+    return json({ ok: false, fallback: true, link, error: 'The saved card could not be charged' + (e.code ? ' (' + String(e.code).replace(/_/g, ' ') + ')' : '') + '. Nothing was charged. Send your client this payment link so they can pay with another card.' });
+  }
 }
 
 /* ---------- API ---------- */
@@ -341,17 +392,37 @@ async function api(req, env, ctx, url) {
     } catch (e) { return bad(e.stripe ? 'Payment could not be started. Nothing was charged. Please try again.' : 'Something went wrong.', 502); }
   }
 
+  if (path === '/api/km-order' && method === 'POST') {
+    if (!payOn(env)) return bad('Card payments are not available right now. Please use the Bluevine button instead.', 503);
+    const b = await body();
+    const email = str(b.email, 254), name = str(b.name, 80);
+    if (!validEmail(email)) return bad('Please enter a valid email address.');
+    if (!name) return bad('Please add your name.');
+    if (!b.agree) return bad('Please confirm the payment terms.');
+    if (await limited(env, 'order:' + ip, 15, 60)) return bad('Too many tries. Please try again later.', 429);
+    let q; try { q = kmQuote(b); } catch (e) { return bad(e.message); }
+    const t = now(), token = rand(18);
+    const order = { token, artist_id: 0, buyer_name: name, buyer_email: email, label: q.label, total: q.total };
+    await env.DB.prepare('INSERT INTO orders (token,artist_id,buyer_name,buyer_email,label,subject,size,count,rush,notes,total,created,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(token, 0, name, email, q.label, str(b.subject, 40), str(b.size, 10), q.count, q.rush, longText(b.summary, 4000), q.total, t, t).run();
+    try {
+      const ses = await checkout(env, KM, order, q.due, q.full ? 'Paid in full' : 'Deposit (50%)', origin);
+      await env.DB.prepare('UPDATE orders SET session1=? WHERE token=?').bind(ses.id, token).run();
+      return json({ ok: true, url: ses.url, total: q.total, due: q.due });
+    } catch (e) { return bad('Card payment could not be started. Nothing was charged. Please try again, or use the Bluevine button.', 502); }
+  }
+
   let om = path.match(/^\/api\/order\/([A-Za-z0-9_-]{10,40})(\/balance)?$/);
   if (om) {
     let o = await env.DB.prepare('SELECT * FROM orders WHERE token=?').bind(om[1]).first();
     if (!o) return bad('We could not find that order.', 404);
-    const a = parse(await env.DB.prepare('SELECT * FROM artists WHERE id=?').bind(o.artist_id).first());
+    const a = await artistOf(env, o.artist_id);
     if (!om[2] && method === 'GET') {
       if (payOn(env)) { try { o = await settle(env, ctx, o, url.searchParams.get('s') || ''); } catch (e) {} }
       return json(orderView(o, a));
     }
     if (om[2] && method === 'POST') {
-      if (!a || !payOn(env) || !a.stripe_account) return bad('Online payment is not available for this order. Please contact the artist.', 409);
+      if (!a || !payOn(env) || !(a.direct || a.stripe_account)) return bad('Online payment is not available for this order. Please contact the artist.', 409);
       const bal = o.total - o.paid;
       if (o.status === 'pending') return bad('The deposit for this order has not been paid yet.', 409);
       if (bal <= 0) return bad('This order is already paid in full. Thank you!', 409);
@@ -438,22 +509,7 @@ async function api(req, env, ctx, url) {
     if (o.status === 'pending') return bad('The deposit for this order was never paid.', 409);
     if (bal <= 0) return bad('This order is already paid in full.', 409);
     if (!payOn(env) || !a.stripe_account) return bad('Payouts are not set up.', 409);
-    if (!o.customer || !o.pm) return json({ ok: false, fallback: true, link, error: 'No saved card for this order. Send your client the payment link instead.' });
-    try {
-      const pi = await stripe(env, 'POST', '/payment_intents', {
-        amount: bal, currency: 'usd', customer: o.customer, payment_method: o.pm, off_session: true, confirm: true,
-        application_fee_amount: Math.round(bal * FEE), transfer_data: { destination: a.stripe_account },
-        description: `AFC order ${o.token.slice(0, 8)} · balance · ${a.name}`, metadata: { order: o.token, kind: 'Balance' }
-      }, 'afc-balance-' + o.token + '-' + o.paid);
-      if (pi.status !== 'succeeded') throw Object.assign(new Error('not completed'), { stripe: true, code: pi.status });
-      const paid = o.paid + pi.amount;
-      await env.DB.prepare('UPDATE orders SET paid=?, fee_paid=fee_paid+?, status=?, updated=? WHERE id=? AND paid=?').bind(paid, Math.round(pi.amount * FEE), paid >= o.total ? 'paid' : 'deposit_paid', now(), o.id, o.paid).run();
-      notify(env, ctx, `Balance charged: ${cents(pi.amount)} for ${a.name}`, `${a.name} marked the painting for ${o.buyer_name} <${o.buyer_email}> as finished, and the balance of ${cents(pi.amount)} was charged to the saved card.\n\nOrder: ${o.label} · total ${cents(o.total)} · paid in full\nYour 10% fee: ${cents(Math.round(pi.amount * FEE))}`);
-      return json({ ok: true, charged: pi.amount });
-    } catch (e) {
-      notify(env, ctx, `Balance charge failed for ${a.name}`, `The saved card for ${o.buyer_name} <${o.buyer_email}> could not be charged ${cents(bal)} (${e.code || e.message}).\nThe artist was shown the payment link to send instead: ${link}`);
-      return json({ ok: false, fallback: true, link, error: 'The saved card could not be charged' + (e.code ? ' (' + String(e.code).replace(/_/g, ' ') + ')' : '') + '. Nothing was charged. Send your client this payment link so they can pay with another card.' });
-    }
+    return chargeBalance(env, ctx, o, a, link);
   }
 
   if (path === '/api/payouts/start' && method === 'POST') {
@@ -523,7 +579,19 @@ async function api(req, env, ctx, url) {
         FROM artists a JOIN users u ON u.id=a.user_id ORDER BY a.created DESC`).all();
       return json({ artists: (r.results || []).map(x => ({ ...parse(x), email: x.email, nimg: x.nimg, ninq: x.ninq, nord: x.nord, fees: x.fees, cover: x.cover ? '/i/' + x.cover : '' })) });
     }
+    if (path === '/api/admin/orders' && method === 'GET') {
+      const r = await env.DB.prepare("SELECT * FROM orders WHERE artist_id=0 AND status!='pending' ORDER BY created DESC LIMIT 200").all();
+      return json({ payments: payOn(env), orders: (r.results || []).map(o => ({ ...orderView(o, KM), buyer_name: o.buyer_name, buyer_email: o.buyer_email, saved_card: !!(o.customer && o.pm), link: SITE + '/order-status.html?o=' + o.token })) });
+    }
     const b = await body(); const id = parseInt(b.id, 10);
+    if (path === '/api/admin/charge' && method === 'POST') {
+      const o = await env.DB.prepare('SELECT * FROM orders WHERE token=? AND artist_id=0').bind(str(b.token, 40)).first();
+      if (!o) return bad('Order not found.', 404);
+      if (o.status === 'pending') return bad('The deposit for this order was never paid.', 409);
+      if (o.total - o.paid <= 0) return bad('This order is already paid in full.', 409);
+      if (!payOn(env)) return bad('Card payments are not set up.', 409);
+      return chargeBalance(env, ctx, o, KM, origin + '/order-status.html?o=' + o.token);
+    }
     if (path === '/api/admin/seen' && method === 'POST') { await env.DB.prepare(id ? 'UPDATE artists SET seen=1 WHERE id=?' : 'UPDATE artists SET seen=1').bind(...(id ? [id] : [])).run(); return json({ ok: true }); }
     if (path === '/api/admin/hide' && method === 'POST') { await env.DB.prepare('UPDATE artists SET hidden=?, seen=1 WHERE id=?').bind(b.hidden ? 1 : 0, id).run(); return json({ ok: true }); }
     if (path === '/api/admin/delete' && method === 'POST') {

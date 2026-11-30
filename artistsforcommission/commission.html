@@ -373,8 +373,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
         <p class="sub">Two quick steps finish your order.</p>
         <ol class="done-steps">
           <li><div><h3><span id="pay-h">Pay your deposit</span>: <span id="dep-amt" class="order-id"></span></h3>
-            <p id="pay-text">Pay securely by card or bank transfer. On the payment page, type in the exact amount above, then add your name and email.</p>
-            <div class="acts" id="pay-acts"></div></div></li>
+            <p id="pay-text"><b>Pay by card</b> through Stripe: the exact amount is filled in for you. Or pay with <b>Bluevine</b> by card or bank transfer and type in the amount above.</p>
+            <div class="acts" id="pay-acts"></div>
+            <p class="hint" id="pay-card-note" hidden></p>
+            <p class="err" id="pay-err" hidden></p></div></li>
           <li><div><h3>Email your photos and order to Kimberly</h3>
             <p>Copy your order summary, start an email to the address below, paste it in, and attach your reference photos.</p>
             <div class="acts mail">
@@ -459,7 +461,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
     $('plan-dep-wrap').hidden=p.small; $('plan-note').hidden=!p.small;
     $('pl-dep-amt').textContent=money(Math.ceil(p.total/2))+' now, '+money(p.total-Math.ceil(p.total/2))+' before shipping'; $('pl-full-amt').textContent=money(p.total)+' now, nothing later';
     $('t-dep-l').textContent=p.full?'Due today (paid in full)':'Deposit today (50%)'; $('m-dep-l').textContent=p.full?'Due today':'Deposit today'; $('t-bal-row').hidden=p.full;
-    $('terms').textContent=p.full?'I understand payment in full reserves my spot and is non-refundable once Kimberly starts the sketch. I will approve photos of the finished painting before it ships.':'I understand the 50% deposit reserves my spot and is non-refundable once Kimberly starts the sketch. The balance is due after I approve photos of the finished painting, before it ships.';
+    $('terms').textContent=p.full?'I understand payment in full reserves my spot and is non-refundable once Kimberly starts the sketch. I will approve photos of the finished painting before it ships.':'I understand the 50% deposit reserves my spot and is non-refundable once Kimberly starts the sketch. The balance is due after I approve photos of the finished painting, before it ships. If I pay by card, my card is saved securely and the balance is charged to it then.';
     $('t-lines').innerHTML='';
     L.forEach(function(l){var d=document.createElement('div');var dt=document.createElement('dt');dt.textContent=l[0];var dd=document.createElement('dd');dd.textContent=l[1];d.append(dt,dd);$('t-lines').appendChild(d);});
     $('t-total').textContent=money(p.total); $('t-dep').textContent=money(p.dep); $('t-bal').textContent=money(p.bal);
@@ -571,14 +573,26 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
     var p=price();
     $('oid').textContent=state.oid; $('dep-amt').textContent=money(p.dep); $('pay-h').textContent=p.full?'Pay in full':'Pay your deposit';
     var acts=$('pay-acts'); acts.innerHTML='';
-    if(PAY_LINK){var a=document.createElement('a');a.className='btn solid';a.href=PAY_LINK;a.target='_blank';a.rel='noopener';a.textContent='Pay '+money(p.dep)+(p.full?'':' deposit');acts.appendChild(a);}
-    else {$('pay-text').textContent='Kimberly will email you a secure card or bank-transfer payment link for '+money(p.dep)+' within one business day of receiving your order.';}
+    var card=document.createElement('button');card.type='button';card.className='btn solid';card.id='pay-card';card.textContent='Pay '+money(p.dep)+(p.full?'':' deposit')+' by card';acts.appendChild(card);
+    card.onclick=payByCard;
+    if(PAY_LINK){var a=document.createElement('a');a.className='btn';a.href=PAY_LINK;a.target='_blank';a.rel='noopener';a.textContent='Pay with Bluevine';acts.appendChild(a);}
+    $('pay-card-note').hidden=false; $('pay-card-note').textContent=p.full?'After you pay by card you come back to your order page, which also has the button to email your photos to Kimberly.':'Paying by card saves your card securely with Stripe. The balance of '+money(p.bal)+' is charged to it only after you approve photos of your finished painting. Nothing ships until it\u2019s paid in full.';
     var subj='Commission order '+state.oid;
     $('mailto').href='mailto:'+$('kim-email').textContent+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(summary()+'\n\n(Please attach your reference photos.)');
     steps.forEach(function(s){s.hidden=true}); $('steps-nav').hidden=true; $('done').hidden=false;
     var h=$('done').querySelector('h2'); h.setAttribute('tabindex','-1'); h.focus();
     var top=document.querySelector('.layout').getBoundingClientRect().top+scrollY-10; scrollTo(0,top);
   };
+  function payByCard(){
+    var p=price(), btn=$('pay-card'); btn.disabled=true; btn.textContent='Opening secure checkout\u2026'; $('pay-err').hidden=true;
+    var gold={name:$('g-name').checked,halo:$('g-halo').checked,tag:$('g-tag').checked,bg:$('g-bg').checked};
+    fetch('/api/km-order',{method:'POST',headers:{'content-type':'application/json','x-afc':'1'},body:JSON.stringify({
+      name:$('name').value.trim(),email:$('email').value.trim(),subject:val('subject'),size:val('size'),count:state.count,speed:val('speed'),pack:val('pack'),
+      plan:val('plan'),gold:gold,agree:$('agree').checked,summary:summary()})})
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||'Card payment could not be started. Please try again.');return j})})
+    .then(function(j){ if(j.due!==p.dep*100) throw new Error('The price changed. Please go back and check your order.'); location.href=j.url; })
+    .catch(function(x){ $('pay-err').textContent=x.message; $('pay-err').hidden=false; btn.disabled=false; btn.textContent='Pay '+money(p.dep)+(p.full?'':' deposit')+' by card'; });
+  }
   $('edit').onclick=function(){go(5);};
   function copy(text,btn,done){
     function fallback(){$('copy-note').textContent='Copy didn\'t work here. Select the text and copy it yourself.';}

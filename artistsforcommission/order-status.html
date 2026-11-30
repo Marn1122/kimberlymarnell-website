@@ -21,6 +21,7 @@
   <div class="card" id="box" hidden style="margin-top:24px">
     <div class="quote" id="sum"></div>
     <p class="err" id="err" hidden></p>
+    <a class="btn solid" id="mail" hidden>Email your photos to Kimberly</a>
     <button class="btn" type="button" id="pay" hidden>Pay the balance</button>
     <p class="muted" style="font-size:14px" id="note"></p>
   </div>
@@ -34,14 +35,15 @@
   function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
   if(!o){$('lead').textContent='We could not find that order.';return}
   fetch('/api/order/'+encodeURIComponent(o)+(P.get('s')?'?s='+encodeURIComponent(P.get('s')):''),{cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})}).then(function(j){
-    var who=j.artist?j.artist.name:'the artist'; if(j.artist) $('back').href='/a/'+j.artist.slug, $('back').textContent='‹ Back to '+j.artist.name;
+    var who=j.artist?j.artist.name:'the artist'; if(j.artist) $('back').href=j.direct?'/artist-kimberly-marnell.html':'/a/'+j.artist.slug, $('back').textContent='‹ Back to '+j.artist.name;
+    if(j.direct&&j.status!=='pending'){ $('mail').hidden=false; $('mail').href='mailto:kimberlysartandphotography@gmail.com?subject='+encodeURIComponent('Commission order photos · '+j.label)+'&body='+encodeURIComponent((j.summary||j.label)+'\n\nPaid by card: '+m(j.paid)+' of '+m(j.total)+'\n\n(Please attach your reference photos.)'); }
     $('box').hidden=false;
     $('sum').innerHTML='<div class="row"><span>'+esc(j.label)+'</span><span>'+m(j.total)+'</span></div><div class="row"><span>Paid</span><span>'+m(j.paid)+'</span></div><div class="row due"><span>Balance</span><span>'+m(j.balance)+'</span></div>';
     if(P.get('cancelled')&&j.status==='pending'){ $('h').innerHTML='Payment <span class="serif">cancelled.</span>'; $('lead').textContent='Nothing was charged. You can go back and try again whenever you’re ready.'; return; }
     if(j.status==='pending'){ $('lead').textContent='We haven’t received payment for this order yet. If you just paid, refresh this page in a minute.'; return; }
-    if(j.status==='paid'){ $('h').innerHTML='Thank <span class="serif">you!</span>'; $('lead').textContent='Your order with '+who+' is paid in full.'; $('note').textContent='Stripe emails you a receipt. '+who+' will be in touch by email.'; return; }
+    if(j.status==='paid'){ $('h').innerHTML='Thank <span class="serif">you!</span>'; $('lead').textContent='Your order with '+who+' is paid in full.'; $('note').textContent='Stripe emails you a receipt. '+(j.direct?'If you haven\u2019t yet, please email Kimberly your reference photos. ':'')+who+' will be in touch by email.'; return; }
     $('h').innerHTML='You’re <span class="serif">booked!</span>';
-    $('lead').textContent='Your deposit is paid and your spot with '+who+' is reserved. Please email them your reference photos.';
+    $('lead').textContent='Your deposit is paid and your spot with '+who+' is reserved. Please email '+(j.direct?'Kimberly':'them')+' your reference photos.';
     $('note').textContent='When your painting is finished and you’ve approved it, '+who+' will charge the balance to the card you saved at checkout. If you’d rather use a different card, you can pay it here. Your painting ships once the balance is paid in full.';
     $('pay').hidden=false; $('pay').textContent='Pay the balance of '+m(j.balance);
     $('pay').onclick=function(){ $('pay').disabled=true; AFCA.api('/api/order/'+encodeURIComponent(o)+'/balance',{method:'POST',body:{}}).then(function(r){location.href=r.url}).catch(function(x){$('err').textContent=x.message;$('err').hidden=false;$('pay').disabled=false}); };
