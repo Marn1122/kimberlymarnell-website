@@ -11,7 +11,7 @@
       q.innerHTML = L.map(function (l) { return '<div class="row"><span>' + l[0] + '</span><span>' + m(l[1]) + '</span></div>'; }).join('') +
         '<div class="row"><span>Total</span><b>' + m(j.total) + '</b></div>' +
         '<div class="row due"><span>' + (j.full ? 'Due today (paid in full)' : 'Deposit due today (50%)') + '</span><span>' + m(j.due) + '</span></div>' +
-        (j.full ? '' : '<div class="row muted"><span>Balance when it’s finished</span><span>' + m(j.total - j.due) + '</span></div>');
+        (j.full ? '' : '<div class="row muted"><span>Balance when it’s finished</span><span>' + m(j.total - j.due) + '</span></div><div class="row muted" style="font-size:13px"><span>Your painting ships once the balance is paid.</span></div>');
     }).catch(function () { q.innerHTML = ''; });
   }
   f.addEventListener('change', upd); upd();
