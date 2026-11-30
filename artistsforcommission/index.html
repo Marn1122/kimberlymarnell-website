@@ -314,7 +314,7 @@ document.querySelectorAll('.pet .swap button').forEach(function(b){b.addEventLis
     <div class="card st lift rise"><i>2</i><b>Send photos</b><span>Email your reference photos with your order number.</span></div>
     <div class="card st lift rise"><i>3</i><b>Approve the sketch</b><span>Your artist sends the composition for your OK.</span></div>
     <div class="card st lift rise"><i>4</i><b>Painting</b><span>Your piece is painted by hand, with progress shared.</span></div>
-    <div class="card st lift rise"><i>5</i><b>Final approval</b><span>See the finished work, then pay the balance.</span></div>
+    <div class="card st lift rise"><i>5</i><b>Final approval</b><span>See the finished work, then pay the balance. It ships once paid in full.</span></div>
     <div class="card st lift rise"><i>6</i><b>Shipped to you</b><span>Signed, with a certificate, fully insured.</span></div>
   </div>
 </section>
@@ -387,7 +387,7 @@ document.querySelectorAll('.pet .swap button').forEach(function(b){b.addEventLis
   <h2 class="rise" style="margin-top:80px;font-size:clamp(32px,4vw,52px)">Questions.</h2>
   <div class="faq">
     <details><summary>How long does a commission take?</summary><p>Your artist confirms a date when you order. Need it sooner? Rush moves you to the front for 25% more.</p></details>
-    <details><summary>How do I pay?</summary><p>Commissions under $500 are paid in full when you order. For $500 and up, pay a 50% deposit to reserve your spot and the balance after you approve the finished painting.</p></details>
+    <details><summary>How do I pay?</summary><p>Commissions under $500 are paid in full when you order. For $500 and up, pay a 50% deposit to reserve your spot and the balance after you approve the finished painting. Your painting ships once it's paid in full.</p></details>
     <details><summary>What if I want changes?</summary><p>That's what the sketch is for. You approve the composition before painting starts, and you see the finished piece before the final payment.</p></details>
     <details><summary>How does a large painting ship?</summary><p>Free insured US shipping up to 24 × 36 in. For 30 × 40 and larger, choose ready to hang in a wooden crate (+$175) or rolled in a tube for free.</p></details>
   </div>
@@ -424,7 +424,7 @@ function render(){
   L.push([crate?'Ready to hang, in a wooden crate':'Insured US shipping',crate?money(crate):'Free']);
   $('q-lines').innerHTML='';L.forEach(([k,v])=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');a.textContent=k;b.textContent=v;d.append(a,b);$('q-lines').appendChild(d);});
   $('q-pay').textContent=tot<500?'Paid in full when you order':'50% deposit today · '+money(tot/2);
-  $('q-note').textContent=tot<500?'Commissions under $500 are paid in full.':'The balance of '+money(tot/2)+' is due only after you approve the finished painting.';
+  $('q-note').textContent=tot<500?'Commissions under $500 are paid in full.':'The balance of '+money(tot/2)+' is due only after you approve the finished painting. It ships once paid in full.';
   $('q-go').href='commission.html?subject='+s.q+(S.sizePicked?'&size='+w+'x'+h:'')+'&figures='+S.figs+(S.rush?'&rush=1':'');
 }
 $('fig-less').addEventListener('click',()=>{S.figs=Math.max(0,S.figs-1);render();});
