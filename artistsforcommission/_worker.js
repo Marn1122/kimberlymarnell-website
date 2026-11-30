@@ -199,7 +199,7 @@ async function checkout(env, a, order, amount, kind, origin = SITE) {
   return stripe(env, 'POST', '/checkout/sessions', {
     mode: 'payment', customer_email: order.buyer_email, client_reference_id: order.token,
     customer_creation: deposit ? 'always' : undefined,
-    custom_text: deposit ? { submit: { message: `Your card will be saved securely by Stripe. The balance of ${cents(order.total - amount)} is charged to it only when ${a.name} marks your finished painting as approved.` } } : undefined,
+    custom_text: deposit ? { submit: { message: `Your card will be saved securely by Stripe. The balance of ${cents(order.total - amount)} is charged to it only when ${a.name} marks your finished painting as approved. Your painting ships only after the balance is paid in full.` } } : undefined,
     line_items: { 0: { quantity: 1, price_data: { currency: 'usd', unit_amount: amount, product_data: { name: `${kind} · ${order.label}`, description: `Hand-painted commission by ${a.name} · Artists for Commission` } } } },
     payment_intent_data: { setup_future_usage: deposit ? 'off_session' : undefined, application_fee_amount: Math.round(amount * FEE), transfer_data: { destination: a.stripe_account }, metadata: { order: order.token, kind }, description: `AFC order ${order.token.slice(0, 8)} · ${a.name}` },
     metadata: { order: order.token, kind },
@@ -565,7 +565,7 @@ async function artistPage(req, env, slug) {
   const sizePrice = z => { const [w, h] = z.split('x').map(Number); return a.price_mode === 'flat' ? a[FLAT_SIZES[z]] : w * h * a.rate; };
   const orderForm = !sell ? '' : `<section class="alt" id="order"><div class="wrap narrow">
   <h2 class="headline">Order your painting</h2>
-  <p class="muted" style="margin-top:8px">Pay securely by card through Stripe. ${PAY_IN_FULL_UNDER ? `Orders under $${PAY_IN_FULL_UNDER} are paid in full; larger orders start with a 50% deposit and the balance is due when your painting is finished.` : ''}</p>
+  <p class="muted" style="margin-top:8px">Pay securely by card through Stripe. ${PAY_IN_FULL_UNDER ? `Orders under $${PAY_IN_FULL_UNDER} are paid in full; larger orders start with a 50% deposit and the balance is due when your painting is finished. Your painting ships once it's paid in full.` : ''}</p>
   <form class="req" id="ord" novalidate data-slug="${esc(a.slug)}">
     <div class="two"><label>What to paint<select class="in" name="subject">${what.map(w => `<option>${esc(w)}</option>`).join('')}</select></label>
     <label>Size<select class="in" name="size">${sizes.map(z => `<option value="${z}">${z.replace('x', ' × ')} in · ${money(sizePrice(z))}</option>`).join('')}</select></label></div>
@@ -574,7 +574,7 @@ async function artistPage(req, env, slug) {
     <div class="two"><label>Your name<input class="in" name="name" autocomplete="name"></label><label>Your email<input class="in" name="email" type="email" autocomplete="email"></label></div>
     <label>Notes for ${esc(a.name.split(' ')[0])} <textarea class="in" name="notes" rows="3" placeholder="Names, colors, deadline. You'll send your photos by email after you order."></textarea></label>
     <div class="quote" id="ord-q" aria-live="polite"></div>
-    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" name="agree" style="width:20px;height:20px;margin-top:2px"> I understand my payment reserves my spot with ${esc(a.name)}, who will confirm the details with me by email before painting. For orders with a deposit, my card is saved and the balance is charged when ${esc(a.name.split(' ')[0])} marks the finished painting as approved.</label>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" name="agree" style="width:20px;height:20px;margin-top:2px"> I understand my payment reserves my spot with ${esc(a.name)}, who will confirm the details with me by email before painting. For orders with a deposit, my card is saved and the balance is charged when ${esc(a.name.split(' ')[0])} marks the finished painting as approved. <b>Nothing ships until the order is paid in full.</b></label>
     <p class="err" id="ord-err" hidden></p>
     <button class="btn" type="submit" id="ord-btn">Continue to secure payment</button>
     <p class="muted" style="font-size:13px">Payments are processed by Stripe. ${esc(a.name)} receives ${Math.round((1 - FEE) * 100)}% of every payment.</p>
