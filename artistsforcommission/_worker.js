@@ -305,6 +305,14 @@ async function api(req, env, ctx, url) {
     return json({ ok: true });
   }
 
+  if (path === '/api/payments-check' && method === 'GET') {
+    // Confirms the Stripe key works (reads nothing private; returns only ok + mode).
+    if (!payOn(env)) return json({ ok: false, configured: false });
+    const mode = /_live_/.test(env.STRIPE_SECRET_KEY) ? 'live' : 'test';
+    try { await stripe(env, 'GET', '/balance'); return json({ ok: true, configured: true, mode }); }
+    catch (e) { return json({ ok: false, configured: true, mode, error: 'Stripe rejected the key' }); }
+  }
+
   if (path === '/api/quote' && method === 'POST') {
     const b = await body();
     const a = parse(await env.DB.prepare('SELECT * FROM artists WHERE slug=?').bind(str(b.slug, 60)).first());
