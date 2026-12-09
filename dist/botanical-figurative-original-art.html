@@ -5,10 +5,15 @@
 .km-custom .k{margin:0 0 10px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
 .km-custom h2{margin:0;font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:600}
 .km-custom h2 i{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
+.km-custom h2{background:linear-gradient(100deg,#1d1d1f 15%,#b8174f 55%,#8a5d0c 90%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding-bottom:.06em;width:fit-content}
 .km-custom p.d{max-width:620px;margin:14px 0 22px;font-size:17px;line-height:1.5;opacity:.8}
+.km-custom h2{background:linear-gradient(100deg,var(--km-ink) 15%,var(--km-rose) 55%,var(--km-gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.km-custom h2 i{padding-right:.08em}
+.km-custom{--km-ink:#1d1d1f;--km-rose:#b8174f;--km-gold:#8a5d0c}
+@media (prefers-color-scheme:dark){.km-custom{--km-ink:#f5f5f7;--km-rose:#ff7a9a;--km-gold:#e8c27a}}
 .km-custom a.go{display:inline-block;white-space:nowrap;line-height:1.2;font-size:16px;padding:13px 22px;border-radius:999px;background:#1d1d1f;color:#fff;font-weight:500;text-decoration:none}
 .km-custom a.go:hover{opacity:.88;text-decoration:none}
-@media (prefers-color-scheme:dark){.km-custom a.go{background:#f5f5f7;color:#1d1d1f}}
+@media (prefers-color-scheme:dark){.km-custom a.go{background:#f5f5f7;color:#1d1d1f}.km-custom h2{background-image:linear-gradient(100deg,#f5f5f7 15%,#ff7a9a 55%,#e8c27a 90%)}}
 @media (max-width:760px){.km-custom .in{padding:26px}.km-custom{margin:40px auto 28px}}
 </style>
 <section class="km-custom" aria-label="Custom art">
