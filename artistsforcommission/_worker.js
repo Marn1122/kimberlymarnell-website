@@ -16,7 +16,7 @@ const PBKDF2_ITER = 60000;
 const SESSION_DAYS = 30;
 const MAX_IMAGES = 12;
 const MAX_IMAGE_BYTES = 1900000;
-const FEE = 0.10;               // platform fee on artist payments (Stripe Connect application fee)
+const FEE = 0.08;               // platform fee on artist payments (Stripe Connect application fee)
 const PAY_IN_FULL_UNDER = 500;  // dollars: smaller orders are paid in full, larger ones take a 50% deposit
 const DEPOSIT = 0.5;
 const RUSH = 0.25;
@@ -175,7 +175,7 @@ async function stripe2(env, method, path, body) {
   return j;
 }
 const payOn = env => !!(env.STRIPE_SECRET_KEY && /^(sk|rk)_(live|test)_/.test(env.STRIPE_SECRET_KEY));
-/* Kimberly's own commissions (commission.html): paid straight to the platform account, no transfer, no 10% fee.
+/* Kimberly's own commissions (commission.html): paid straight to the platform account, no transfer, no platform fee.
    Prices mirror commission.html exactly; the server recomputes them so the amount can't be changed in the browser. */
 const KM = { id: 0, direct: true, name: 'Kimberly Marnell', slug: '', stripe_account: '' };
 const KM_SIZES = ['8x10', '11x14', '12x16', '16x20', '18x24', '20x24', '24x30', '24x36', '30x40', '36x48'];
@@ -245,12 +245,12 @@ async function settle(env, ctx, order, sessionId) {
   if (!(r.meta && r.meta.changes)) return { ...(await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(order.id).first()) }; // another request already recorded it
   if (order.artist_id === 0) {
     notify(env, ctx, `Payment received: ${cents(ses.amount_total)} for your commission`,
-      `${order.buyer_name} <${order.buyer_email}> paid ${cents(ses.amount_total)} by card for ${order.label}.\n\nOrder total ${cents(order.total)} · paid so far ${cents(paid)} · ${status === 'paid' ? 'paid in full' : 'balance due ' + cents(order.total - paid) + ' (card saved: charge it from ' + SITE + '/admin.html when the painting is approved)'}\nNo 10% fee: this is your own commission.\n\n${order.notes || ''}`);
+      `${order.buyer_name} <${order.buyer_email}> paid ${cents(ses.amount_total)} by card for ${order.label}.\n\nOrder total ${cents(order.total)} · paid so far ${cents(paid)} · ${status === 'paid' ? 'paid in full' : 'balance due ' + cents(order.total - paid) + ' (card saved: charge it from ' + SITE + '/admin.html when the painting is approved)'}\nNo platform fee: this is your own commission.\n\n${order.notes || ''}`);
     return { ...order, paid, status };
   }
   const a = await env.DB.prepare('SELECT name, slug FROM artists WHERE id=?').bind(order.artist_id).first();
   notify(env, ctx, `Payment received: ${cents(ses.amount_total)} for ${a ? a.name : 'an artist'}`,
-    `${order.buyer_name} <${order.buyer_email}> paid ${cents(ses.amount_total)} for ${order.label}.\n\nOrder total ${cents(order.total)} · paid so far ${cents(paid)} · ${status === 'paid' ? 'paid in full' : 'balance due ' + cents(order.total - paid)}\nArtist: ${a ? a.name + ' (' + SITE + '/a/' + a.slug + ')' : '-'}\nNotes: ${order.notes || '-'}\n\nYour 10% fee: ${cents(Math.round(ses.amount_total * FEE))}`);
+    `${order.buyer_name} <${order.buyer_email}> paid ${cents(ses.amount_total)} for ${order.label}.\n\nOrder total ${cents(order.total)} · paid so far ${cents(paid)} · ${status === 'paid' ? 'paid in full' : 'balance due ' + cents(order.total - paid)}\nArtist: ${a ? a.name + ' (' + SITE + '/a/' + a.slug + ')' : '-'}\nNotes: ${order.notes || '-'}\n\nYour ${Math.round(FEE * 100)}% fee: ${cents(Math.round(ses.amount_total * FEE))}`);
   return { ...order, paid, status };
 }
 function orderView(o, a) {
@@ -271,7 +271,7 @@ async function chargeBalance(env, ctx, o, a, link) {
     if (pi.status !== 'succeeded') throw Object.assign(new Error('not completed'), { stripe: true, code: pi.status });
     const paid = o.paid + pi.amount;
     await env.DB.prepare('UPDATE orders SET paid=?, fee_paid=fee_paid+?, status=?, updated=? WHERE id=? AND paid=?').bind(paid, fee, paid >= o.total ? 'paid' : 'deposit_paid', now(), o.id, o.paid).run();
-    notify(env, ctx, `Balance charged: ${cents(pi.amount)} for ${a.direct ? 'your commission' : a.name}`, `${a.direct ? 'You' : a.name} marked the painting for ${o.buyer_name} <${o.buyer_email}> as finished, and the balance of ${cents(pi.amount)} was charged to the saved card.\n\nOrder: ${o.label} · total ${cents(o.total)} · paid in full` + (a.direct ? '' : `\nYour 10% fee: ${cents(fee)}`));
+    notify(env, ctx, `Balance charged: ${cents(pi.amount)} for ${a.direct ? 'your commission' : a.name}`, `${a.direct ? 'You' : a.name} marked the painting for ${o.buyer_name} <${o.buyer_email}> as finished, and the balance of ${cents(pi.amount)} was charged to the saved card.\n\nOrder: ${o.label} · total ${cents(o.total)} · paid in full` + (a.direct ? '' : `\nYour ${Math.round(FEE * 100)}% fee: ${cents(fee)}`));
     return json({ ok: true, charged: pi.amount });
   } catch (e) {
     notify(env, ctx, `Balance charge failed for ${a.direct ? 'your commission' : a.name}`, `The saved card for ${o.buyer_name} <${o.buyer_email}> could not be charged ${cents(bal)} (${e.code || e.message}).\nPayment link to send instead: ${link}`);

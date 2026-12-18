@@ -24,7 +24,7 @@
 <style>
 /* VOICE: Apple product page for commissions · IDEA: your photo turning into a painting · PICTURE: phone → line → canvas
    COLOUR: white (black in Dark Mode), coral + sun gold · TYPE: Inter Tight 800, Instrument Serif accents
-   LAYOUT: hero, subjects, live price builder, steps, promises, artists, keep 90%, tips, FAQ */
+   LAYOUT: hero, subjects, live price builder, steps, promises, artists, keep 92%, tips, FAQ */
 :root{--bg:#fbfbfd;--bg2:#f2f2f5;--card:#fff;--ink:#1d1d1f;--mut:#6e6e73;--line:rgba(0,0,0,.1);--hot:#d9381e;--hotbtn:#d9381e;--sun:#9a5c00;--glass:rgba(251,251,253,.75);--dark:#0b0b0d;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--bg2:#0d0d0f;--card:#161618;--ink:#f5f5f7;--mut:#a1a1a6;--line:rgba(255,255,255,.13);--hot:#ff6a4a;--hotbtn:#d9381e;--sun:#ffc24a;--glass:rgba(22,22,24,.72);color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
@@ -371,16 +371,16 @@ document.querySelectorAll('.pet .swap button').forEach(function(b){b.addEventLis
   <div class="wrap two">
     <div>
       <p class="k">For artists</p>
-      <h2 class="big90" style="margin-top:8px">Keep <span class="grad">90%.</span></h2>
-      <p class="lede" style="margin-top:18px;max-width:460px">Show your work, set your own prices, keep your style. No sign-up, monthly or listing fees. We take 10% only when you're paid, with card processing included.</p>
+      <h2 class="big90" style="margin-top:8px">Keep <span class="grad">92%.</span></h2>
+      <p class="lede" style="margin-top:18px;max-width:460px">Show your work, set your own prices, keep your style. No sign-up, monthly or listing fees. We take 8% only when you're paid, with card processing included.</p>
       <div class="cta"><a class="btn hot" href="join.html">Apply to join</a><a class="btn" href="for-artists.html">Artist questions ›</a></div>
     </div>
     <div class="card fee rise">
       <label for="fee-in"><span>If a client pays</span><span id="fee-p">$800</span></label>
       <input id="fee-in" type="range" min="200" max="3000" step="50" value="800">
-      <div class="r"><span>Platform fee (10%)</span><span id="fee-c">−$80</span></div>
+      <div class="r"><span>Platform fee (8%)</span><span id="fee-c">−$64</span></div>
       <div class="r"><span>Card processing</span><span>Included</span></div>
-      <div class="keep"><span style="font-weight:600">You receive</span><b id="fee-k">$720</b></div>
+      <div class="keep"><span style="font-weight:600">You receive</span><b id="fee-k">$736</b></div>
     </div>
   </div>
 </section>
@@ -448,7 +448,7 @@ const ART=[['golden-hour','Golden Hour'],['queen-of-the-night','Queen of the Nig
 const tr=$('track');[0,1].forEach(n=>ART.forEach(([f,t])=>{const im=document.createElement('img');im.src='img/'+f+'.jpg';im.alt=n?'':t+', by Kimberly Marnell';im.loading='lazy';tr.appendChild(im);}));
 
 /* keep 90% slider */
-const fi=$('fee-in');function fee(){const v=+fi.value;$('fee-p').textContent=money(v);$('fee-c').textContent='−'+money(v*.1);$('fee-k').textContent=money(v*.9);}fi.addEventListener('input',fee);fee();
+const fi=$('fee-in');function fee(){const v=+fi.value;$('fee-p').textContent=money(v);$('fee-c').textContent='−'+money(v*.08);$('fee-k').textContent=money(v*.92);}fi.addEventListener('input',fee);fee();
 
 /* scroll reveal */
 const rs=[...document.querySelectorAll('.rise')];

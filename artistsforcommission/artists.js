@@ -5,7 +5,7 @@
    Stripe account IDs are NOT kept here. They live in the payment worker's
    ARTIST_ACCOUNTS setting in Cloudflare (see payments/SETUP.md). */
 (function (g) {
-  var FEE = 0.10; // platform fee taken from each artist payment (10%)
+  var FEE = 0.08; // platform fee taken from each artist payment (8%)
 
   var SIZES_SQIN = [[8,10],[11,14],[12,16],[16,20],[18,24],[20,24],[24,30],[24,36]];
 
